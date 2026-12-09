@@ -164,7 +164,7 @@
           <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-2xs">
             <p id="labelPendapatanBulan" class="text-xs font-semibold uppercase tracking-wide text-slate-500">Pendapatan Bulan Ini</p>
             <p id="cardPendapatanBulan" class="text-2xl font-bold text-emerald-700 mt-1">Rp 0</p>
-            <p id="cardTarifWajib" class="text-xs text-slate-500 mt-2">Tarif wajib: Rp 10.000 / bln</p>
+            <p id="cardTarifWajib" class="text-xs text-slate-500 mt-2">Tarif wajib: Rp 15.000 / bln</p>
           </div>
           <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-2xs">
             <p id="labelSaldoKas" class="text-xs font-semibold uppercase tracking-wide text-slate-500">Saldo Kas Keseluruhan</p>
@@ -344,17 +344,41 @@
 
       <!-- TAB 3: IURAN & WA -->
       <section id="tab-iuran" class="tab-panel hidden space-y-6">
-        <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-2xs">
-          <h3 class="font-bold text-slate-900 mb-4">Catat Pembayaran Iuran Bulanan</h3>
+        <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-2xs space-y-4">
+          <div>
+            <h3 class="font-bold text-slate-900">Catat Pembayaran Iuran Bulanan</h3>
+            <p class="text-xs text-slate-500 mt-0.5">Pembayaran kelipatan Rp 15.000 otomatis melunasi bulan periode terpilih beserta bulan-bulan berikutnya sesuai jumlah bulan yang dibayar.</p>
+          </div>
           <form id="formTransaksi" onsubmit="submitTransaksiForm(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            <div class="sm:col-span-2"><label class="block text-xs font-medium text-slate-600 mb-1">Pilih Warga *</label><select id="txWargaId" required class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm bg-white"></select></div>
-            <div><label class="block text-xs font-medium text-slate-600 mb-1">Nominal Bayar (Rp) *</label><input id="txNominal" type="number" min="1000" step="500" required class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" value="15000" /></div>
+            <div class="sm:col-span-2"><label class="block text-xs font-medium text-slate-600 mb-1">Pilih Warga *</label><select id="txWargaId" onchange="updateMultiMonthPreview()" required class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm bg-white"></select></div>
+            <div>
+              <label class="block text-xs font-medium text-slate-600 mb-1">Nominal Bayar (Rp) *</label>
+              <select id="txNominal" onchange="updateMultiMonthPreview()" required class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm bg-white">
+                <option value="15000" selected>Rp 15.000 (1 Bulan)</option>
+                <option value="30000">Rp 30.000 (2 Bulan)</option>
+                <option value="45000">Rp 45.000 (3 Bulan)</option>
+                <option value="60000">Rp 60.000 (4 Bulan)</option>
+                <option value="75000">Rp 75.000 (5 Bulan)</option>
+                <option value="90000">Rp 90.000 (6 Bulan)</option>
+                <option value="105000">Rp 105.000 (7 Bulan)</option>
+                <option value="120000">Rp 120.000 (8 Bulan)</option>
+                <option value="135000">Rp 135.000 (9 Bulan)</option>
+                <option value="150000">Rp 150.000 (10 Bulan)</option>
+                <option value="165000">Rp 165.000 (11 Bulan)</option>
+                <option value="180000">Rp 180.000 (12 Bulan)</option>
+              </select>
+            </div>
             <div><label class="block text-xs font-medium text-slate-600 mb-1">Tanggal Bayar *</label><input id="txTanggal" type="date" required class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" /></div>
+            <div class="sm:col-span-2 lg:col-span-4">
+              <div id="txAllocationPreview" class="px-3.5 py-2.5 rounded-lg bg-emerald-50 border border-emerald-200 text-xs text-emerald-900">
+                Alokasi bulan lunas: <strong>1 bulan</strong> mulai periode terpilih.
+              </div>
+            </div>
             <div><label class="block text-xs font-medium text-slate-600 mb-1">Metode Pembayaran</label><select id="txMetode" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm bg-white"><option value="Tunai">Tunai</option><option value="Transfer Bank">Transfer Bank</option><option value="QRIS">QRIS</option></select></div>
             <div><label class="block text-xs font-medium text-slate-600 mb-1">Catatan</label><input id="txCatatan" type="text" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" /></div>
             <div class="sm:col-span-2 flex items-end gap-3">
               <label class="inline-flex items-center gap-2 text-sm text-slate-700 cursor-pointer py-2"><input id="txKirimWA" type="checkbox" checked class="rounded border-slate-300 text-emerald-600" /><span>Kirim Bukti Bayar WA (Fonnte)</span></label>
-              <button type="submit" class="px-5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-medium cursor-pointer">Simpan Pembayaran</button>
+              <button id="btnSubmitTx" type="submit" class="px-5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-medium cursor-pointer">Simpan Pembayaran</button>
             </div>
           </form>
         </div>
@@ -526,7 +550,7 @@
     const TAB_META = {
       dashboard: { title: 'Dashboard Transparansi RW 02', sub: 'Rekapitulasi pemasukan, kekurangan dana, stok kain kafan & status iuran warga' },
       warga: { title: 'Master Data Warga', sub: 'Kelola data kepala keluarga/warga, status iuran, impor Excel & nomor WhatsApp RW 02' },
-      iuran: { title: 'Iuran & Tagihan WA', sub: 'Catat pembayaran bulanan dan kirim bukti/pengingat WhatsApp via Fonnte' },
+      iuran: { title: 'Iuran & Tagihan WA', sub: 'Catat pembayaran bulanan (otomatis lunas multi-bulan) dan kirim bukti/pengingat WhatsApp via Fonnte' },
       'kain-kafan': { title: 'Stok Kain Kafan', sub: 'Catat stok masuk, pemakaian/pengeluaran, dan biaya pengadaan kain kafan' },
       pengaturan: { title: 'Pengaturan & Fonnte', sub: 'Atur nominal iuran wajib, tahun buku aktif, dan token API WhatsApp Fonnte' },
       users: { title: 'Manajemen User', sub: 'Kelola akun Admin, Petugas RW, dan Petugas/Kader RT' }
@@ -613,6 +637,64 @@
       } else if (rtSel.value === 'ALL') {
         rtSel.value = 'RT 01';
       }
+    }
+
+    /**
+     * Memecah nominal bayar kelipatan Rp 15.000 menjadi alokasi bulanan berurutan.
+     * Jika bulan tertentu sudah lunas (sudah ada transaksi > 0 untuk warga tsb),
+     * otomatis melompat ke bulan belum lunas berikutnya (termasuk lintas tahun jika melewati Desember).
+     */
+    function computeMonthAllocations(wargaId, startBulan, startTahun, jumlahBulan, existingTxList) {
+      const paidSet = new Set(
+        (existingTxList || [])
+          .filter(t => String(t.warga_id) === String(wargaId) && Number(t.nominal_bayar || 0) > 0)
+          .map(t => `${Number(t.tahun)}-${Number(t.bulan)}`)
+      );
+
+      const slots = [];
+      let curBulan = parseInt(startBulan, 10) || 1;
+      let curTahun = parseInt(startTahun, 10) || 2026;
+      let safety = 0;
+
+      while (slots.length < jumlahBulan && safety < 60) {
+        const key = `${curTahun}-${curBulan}`;
+        if (!paidSet.has(key)) {
+          slots.push({ bulan: curBulan, tahun: curTahun });
+          paidSet.add(key);
+        }
+        curBulan += 1;
+        if (curBulan > 12) {
+          curBulan = 1;
+          curTahun += 1;
+        }
+        safety += 1;
+      }
+      return slots;
+    }
+
+    function updateMultiMonthPreview() {
+      const previewEl = document.getElementById('txAllocationPreview');
+      if (!previewEl) return;
+
+      const nominal = parseInt(document.getElementById('txNominal')?.value || '15000', 10);
+      const jumlahBulan = Math.max(1, Math.floor(nominal / 15000));
+      const startBulan = window.AppState?.selectedBulan || (new Date().getMonth() + 1);
+      const startTahun = window.AppState?.selectedTahun || 2026;
+      const wargaId = document.getElementById('txWargaId')?.value || '';
+      const existingTx = window.AppState?.dashboardData?.transaksi_tahun || window.AppState?.dashboardData?.transaksi || getLocalDB().transaksi || [];
+
+      const slots = wargaId
+        ? computeMonthAllocations(wargaId, startBulan, startTahun, jumlahBulan, existingTx)
+        : Array.from({ length: jumlahBulan }, (_, idx) => {
+            const zeroBased = (startBulan - 1) + idx;
+            return {
+              bulan: (zeroBased % 12) + 1,
+              tahun: startTahun + Math.floor(zeroBased / 12)
+            };
+          });
+
+      const labelBulan = slots.map(s => `${getNamaBulan(s.bulan)} ${s.tahun}`).join(', ');
+      previewEl.innerHTML = `Alokasi lunas otomatis (<strong>${jumlahBulan} bulan</strong> × Rp 15.000): <strong>${escapeHtml(labelBulan)}</strong>`;
     }
 
     function getLocalDB() {
@@ -728,6 +810,7 @@
         rekapPerRT,
         warga: wargaList,
         transaksi: isPublic ? [] : txTahun.filter(t => Number(t.bulan) === Number(bulan)),
+        transaksi_tahun: isPublic ? [] : txTahun,
         kainKafan: db.kainKafan.slice().reverse()
       };
     }
@@ -805,9 +888,38 @@
           return { status: 'success', message: 'Data warga dihapus.' };
         }
         if (action === 'save_transaksi') {
-          db.transaksi.push(Object.assign({ id: 'TXN-' + Date.now() }, payload));
+          const unitNominal = 15000;
+          const totalBayar = Number(payload.nominal_bayar) || unitNominal;
+          const jumlahBulan = Math.max(1, Math.floor(totalBayar / unitNominal));
+          const slots = Array.isArray(extra.allocations) && extra.allocations.length
+            ? extra.allocations
+            : computeMonthAllocations(payload.warga_id, payload.bulan, payload.tahun, jumlahBulan, db.transaksi);
+
+          const groupId = 'GRP-' + Date.now();
+          const periodeStr = slots.map(s => `${getNamaBulan(s.bulan)} ${s.tahun}`).join(', ');
+          slots.forEach((slot, idx) => {
+            const autoNote = slots.length > 1
+              ? `[Lunas ${slots.length} bln: ${periodeStr}]${payload.catatan ? ' ' + payload.catatan : ''}`
+              : (payload.catatan || '');
+            db.transaksi.push({
+              id: `TXN-${Date.now()}-${idx}-${Math.floor(Math.random() * 1000)}`,
+              group_id: groupId,
+              warga_id: payload.warga_id,
+              bulan: Number(slot.bulan),
+              tahun: Number(slot.tahun),
+              nominal_bayar: unitNominal,
+              tanggal_bayar: payload.tanggal_bayar,
+              metode_bayar: payload.metode_bayar,
+              catatan: autoNote
+            });
+          });
           saveLocalDB(db);
-          return { status: 'success', message: 'Pembayaran iuran tercatat.' };
+          return {
+            status: 'success',
+            message: slots.length > 1
+              ? `Pembayaran ${formatRupiah(totalBayar)} tercatat & melunasi ${slots.length} bulan (${periodeStr}).`
+              : `Pembayaran iuran ${getNamaBulan(slots[0].bulan)} ${slots[0].tahun} tercatat.`
+          };
         }
         if (action === 'save_kain_kafan') {
           db.kainKafan.push(Object.assign({ id: 'KFN-' + Date.now() }, payload));
@@ -1166,7 +1278,6 @@
         const user = state.currentUser;
         if (!user) return;
 
-        // Dropdown RT pada input data warga tidak dikunci (RT 01 - RT 07)
         const rtSel = document.getElementById('wargaRT');
         if (rtSel) {
           rtSel.disabled = false;
@@ -1175,11 +1286,17 @@
           }
         }
 
+        const nomSel = document.getElementById('txNominal');
+        if (nomSel && !nomSel.value) {
+          nomSel.value = '15000';
+        }
+
         document.getElementById('txTanggal').value = document.getElementById('txTanggal').value || new Date().toISOString().slice(0, 10);
         document.getElementById('kfTanggal').value = document.getElementById('kfTanggal').value || new Date().toISOString().slice(0, 10);
 
         this.renderMasterWarga(data.warga || [], user);
         this.populateWargaSelect(data.warga || [], user);
+        updateMultiMonthPreview();
         this.renderMonitoringIuran(data.warga || [], data.transaksi || [], user);
         this.renderKainKafan(data.kainKafan || [], user);
 
@@ -1219,9 +1336,13 @@
       },
       populateWargaSelect(list, user) {
         const sel = document.getElementById('txWargaId');
+        const prevVal = sel.value;
         const canAll = hasAllRTAccess(user);
         const elig = list.filter(w => String(w.status_warga || 'Aktif').toLowerCase() === 'aktif' && (canAll || isWargaInUserRT(w, user)));
         sel.innerHTML = `<option value="">-- Pilih Warga --</option>` + elig.map(w => `<option value="${escapeHtml(w.id)}">${escapeHtml(w.nama_lengkap)} (${escapeHtml(w.rt)})</option>`).join('');
+        if (prevVal && elig.some(w => String(w.id) === String(prevVal))) {
+          sel.value = prevVal;
+        }
       },
       renderMonitoringIuran(warga, txList, user) {
         const tb = document.getElementById('tbodyMonitoringIuran');
@@ -1377,7 +1498,10 @@
       }
     }
 
-    function onPeriodChange() { refreshCurrentView({ force: true }); }
+    function onPeriodChange() {
+      refreshCurrentView({ force: true });
+      updateMultiMonthPreview();
+    }
 
     function switchTab(tab) {
       const needAuth = ['warga', 'iuran', 'kain-kafan'];
@@ -1629,19 +1753,96 @@
 
     async function submitTransaksiForm(e) {
       e.preventDefault();
+      const wargaId = document.getElementById('txWargaId').value;
+      const nominal = parseInt(document.getElementById('txNominal').value, 10);
+      const tanggalBayar = document.getElementById('txTanggal').value;
+      const metodeBayar = document.getElementById('txMetode').value;
+      const catatan = document.getElementById('txCatatan').value.trim();
+      const sendWA = document.getElementById('txKirimWA').checked;
+
+      if (!wargaId) {
+        return showToast('Pilih warga terlebih dahulu.', 'error');
+      }
+      if (!Number.isFinite(nominal) || nominal < 15000 || nominal > 180000 || nominal % 15000 !== 0) {
+        return showToast('Nominal bayar harus kelipatan Rp 15.000 (Rp 15.000 - Rp 180.000).', 'error');
+      }
+
+      const btnSubmit = document.getElementById('btnSubmitTx');
+      if (btnSubmit) {
+        btnSubmit.disabled = true;
+        btnSubmit.textContent = 'Menyimpan...';
+      }
+
       try {
-        const res = await BansosAPI.post('save_transaksi', {
-          warga_id: document.getElementById('txWargaId').value,
-          bulan: window.AppState.selectedBulan,
-          tahun: window.AppState.selectedTahun,
-          nominal_bayar: parseFloat(document.getElementById('txNominal').value),
-          tanggal_bayar: document.getElementById('txTanggal').value,
-          metode_bayar: document.getElementById('txMetode').value,
-          catatan: document.getElementById('txCatatan').value.trim()
-        }, window.AppState.token, { send_wa: document.getElementById('txKirimWA').checked });
-        showToast(res.message, 'success');
+        const jumlahBulan = Math.floor(nominal / 15000);
+        const existingTx = window.AppState?.dashboardData?.transaksi_tahun || window.AppState?.dashboardData?.transaksi || getLocalDB().transaksi || [];
+        const allocations = computeMonthAllocations(
+          wargaId,
+          window.AppState.selectedBulan,
+          window.AppState.selectedTahun,
+          jumlahBulan,
+          existingTx
+        );
+        const periodeStr = allocations.map(s => `${getNamaBulan(s.bulan)} ${s.tahun}`).join(', ');
+
+        if (isGasConfigured()) {
+          // Kirim alokasi bulanan (masing-masing Rp 15.000) agar setiap bulan tercatat lunas di spreadsheet
+          for (let i = 0; i < allocations.length; i++) {
+            const slot = allocations[i];
+            const isFirst = i === 0;
+            const autoCatatan = allocations.length > 1
+              ? `[Lunas ${allocations.length} bln: ${periodeStr}]${catatan ? ' ' + catatan : ''}`
+              : catatan;
+
+            await BansosAPI.post('save_transaksi', {
+              warga_id: wargaId,
+              bulan: slot.bulan,
+              tahun: slot.tahun,
+              nominal_bayar: 15000,
+              tanggal_bayar: tanggalBayar,
+              metode_bayar: metodeBayar,
+              catatan: autoCatatan
+            }, window.AppState.token, {
+              // Kirim notifikasi WA sekali saja pada entri pertama agar tidak spam warga
+              send_wa: isFirst ? sendWA : false,
+              total_nominal_bayar: nominal,
+              jumlah_bulan: allocations.length,
+              periode_lunas: periodeStr
+            });
+          }
+          showToast(
+            allocations.length > 1
+              ? `Pembayaran ${formatRupiah(nominal)} berhasil dicatat untuk ${allocations.length} bulan (${periodeStr}).`
+              : `Pembayaran iuran ${periodeStr} berhasil dicatat.`,
+            'success'
+          );
+        } else {
+          const res = await BansosAPI.post('save_transaksi', {
+            warga_id: wargaId,
+            bulan: window.AppState.selectedBulan,
+            tahun: window.AppState.selectedTahun,
+            nominal_bayar: nominal,
+            tanggal_bayar: tanggalBayar,
+            metode_bayar: metodeBayar,
+            catatan: catatan
+          }, window.AppState.token, {
+            send_wa: sendWA,
+            allocations: allocations
+          });
+          showToast(res.message, 'success');
+        }
+
+        document.getElementById('txNominal').value = '15000';
+        document.getElementById('txCatatan').value = '';
         await refreshCurrentView({ force: true });
-      } catch (err) { showToast(err.message, 'error'); }
+      } catch (err) {
+        showToast(err.message, 'error');
+      } finally {
+        if (btnSubmit) {
+          btnSubmit.disabled = false;
+          btnSubmit.textContent = 'Simpan Pembayaran';
+        }
+      }
     }
 
     async function sendBuktiBayarWA(transaksiId) {
@@ -1778,6 +1979,7 @@
       document.getElementById('filterBulan').value = String(window.AppState.selectedBulan);
       document.getElementById('filterTahun').value = String(window.AppState.selectedTahun);
       toggleUserRTField();
+      updateMultiMonthPreview();
       try {
         const saved = JSON.parse(localStorage.getItem(APP_CONFIG.SESSION_STORAGE_KEY) || 'null');
         if (saved?.token && saved?.user) {
