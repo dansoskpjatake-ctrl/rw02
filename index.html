@@ -40,7 +40,7 @@
             <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
           </svg>
         </button>
-        <button id="btnOpenLogin" onclick="openLoginModal()" class="px-3.5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-medium transition cursor-pointer">
+        <button id="btnOpenLogin" type="button" onclick="window.openLoginModal && window.openLoginModal()" class="relative z-40 px-3.5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-medium transition cursor-pointer">
           Masuk Pengurus
         </button>
         <button id="btnLogout" onclick="logoutUser()" class="hidden px-3.5 py-2 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs sm:text-sm font-medium transition cursor-pointer">
@@ -614,14 +614,14 @@
   </div>
 
   <!-- Modal Login -->
-  <div id="loginModal" class="fixed inset-0 z-50 bg-slate-900/50 hidden items-center justify-center p-4">
+  <div id="loginModal" class="fixed inset-0 z-50 bg-slate-900/50 hidden items-center justify-center p-4" style="display: none;">
     <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-slate-200 space-y-4">
       <div class="flex items-center justify-between">
         <h3 class="text-lg font-bold text-slate-900">Masuk Panel Pengurus RW 02</h3>
-        <button onclick="closeLoginModal()" class="text-slate-400 hover:text-slate-600 text-xl font-bold cursor-pointer">&times;</button>
+        <button type="button" onclick="window.closeLoginModal && window.closeLoginModal()" class="text-slate-400 hover:text-slate-600 text-xl font-bold cursor-pointer">&times;</button>
       </div>
       <p class="text-xs text-slate-500">Gunakan akun Admin atau Petugas/Kader RT. Warga umum tidak perlu login untuk melihat transparansi.</p>
-      <form onsubmit="submitLogin(event)" class="space-y-3">
+      <form id="formLoginModal" onsubmit="window.submitLogin && window.submitLogin(event)" class="space-y-3">
         <div>
           <label class="block text-xs font-medium text-slate-600 mb-1">Username</label>
           <input id="loginUsername" type="text" required class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" placeholder="admin atau kader_rt01" />
