@@ -348,7 +348,7 @@
           <h3 class="font-bold text-slate-900 mb-4">Catat Pembayaran Iuran Bulanan</h3>
           <form id="formTransaksi" onsubmit="submitTransaksiForm(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             <div class="sm:col-span-2"><label class="block text-xs font-medium text-slate-600 mb-1">Pilih Warga *</label><select id="txWargaId" required class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm bg-white"></select></div>
-            <div><label class="block text-xs font-medium text-slate-600 mb-1">Nominal Bayar (Rp) *</label><input id="txNominal" type="number" min="1000" step="500" required class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" value="10000" /></div>
+            <div><label class="block text-xs font-medium text-slate-600 mb-1">Nominal Bayar (Rp) *</label><input id="txNominal" type="number" min="1000" step="500" required class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" value="15000" /></div>
             <div><label class="block text-xs font-medium text-slate-600 mb-1">Tanggal Bayar *</label><input id="txTanggal" type="date" required class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" /></div>
             <div><label class="block text-xs font-medium text-slate-600 mb-1">Metode Pembayaran</label><select id="txMetode" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm bg-white"><option value="Tunai">Tunai</option><option value="Transfer Bank">Transfer Bank</option><option value="QRIS">QRIS</option></select></div>
             <div><label class="block text-xs font-medium text-slate-600 mb-1">Catatan</label><input id="txCatatan" type="text" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" /></div>
@@ -621,7 +621,7 @@
         if (raw) return JSON.parse(raw);
       } catch (e) {}
       const seed = {
-        settings: { nama_wilayah: 'RW 02 Desa Jatake, Kec. Pagedangan', nominal_iuran_wajib: 10000, tahun_aktif: 2026, fonnte_token: '', fonnte_auto_send: true },
+        settings: { nama_wilayah: 'RW 02 Desa Jatake, Kec. Pagedangan', nominal_iuran_wajib: 15000, tahun_aktif: 2026, fonnte_token: '', fonnte_auto_send: true },
         users: [
           { id: 'USR-ADMIN', username: 'admin', password: '123', nama_lengkap: 'Pengurus RW 02 Jatake', role: 'admin', wilayah_rt: 'ALL', no_wa: '6281200000001' },
           { id: 'USR-RW02', username: 'petugas_rw', password: '123', nama_lengkap: 'Petugas RW 02', role: 'petugas_rw', wilayah_rt: 'ALL', no_wa: '6281200000003' },
@@ -647,7 +647,7 @@
 
     function buildLocalDashboard(tahun, bulan, isPublic) {
       const db = getLocalDB();
-      const nominal = Number(db.settings.nominal_iuran_wajib) || 10000;
+      const nominal = Number(db.settings.nominal_iuran_wajib) || 15000;
       const txTahun = db.transaksi.filter(t => Number(t.tahun) === Number(tahun));
       const pendapatanBulan = txTahun.filter(t => Number(t.bulan) === Number(bulan)).reduce((s, t) => s + Number(t.nominal_bayar || 0), 0);
       const totalAll = db.transaksi.reduce((s, t) => s + Number(t.nominal_bayar || 0), 0);
@@ -986,7 +986,7 @@
           document.getElementById('focusedWargaMeta').textContent =
             `Blok/Alamat: ${warga.alamat_blok || '-'} • Status: ${warga.status_warga} • Bulan ${getNamaBulan(bulan)}: ${warga.sudah_bayar_bulan_ini ? 'Sudah Bayar' : 'Belum Bayar'}`;
 
-          const nominalBln = Number(st.nominal_iuran_wajib) || 10000;
+          const nominalBln = Number(st.nominal_iuran_wajib) || 15000;
           const pendapatanBlnWarga = (warga.wajib_iuran && warga.sudah_bayar_bulan_ini) ? nominalBln : 0;
           const saldoWarga = Number(warga.total_bayar_tahun) || 0;
           const kurangWarga = Number(warga.kekurangan_tahun) || 0;
@@ -1045,7 +1045,7 @@
 
         document.getElementById('labelPendapatanBulan').textContent = 'Pendapatan Bulan Ini';
         document.getElementById('cardPendapatanBulan').textContent = formatRupiah(s.pendapatan_bulan_ini);
-        document.getElementById('cardTarifWajib').textContent = `Tarif wajib: ${formatRupiah(st.nominal_iuran_wajib || 10000)} / bln (${getNamaBulan(bulan)} ${tahun})`;
+        document.getElementById('cardTarifWajib').textContent = `Tarif wajib: ${formatRupiah(st.nominal_iuran_wajib || 15000)} / bln (${getNamaBulan(bulan)} ${tahun})`;
 
         document.getElementById('labelSaldoKas').textContent = 'Saldo Kas Keseluruhan';
         document.getElementById('cardSaldoKas').textContent = formatRupiah(s.saldo_kas_keseluruhan);
@@ -1186,7 +1186,7 @@
         if (isAdminUser(user)) {
           const st = data.settings || {};
           document.getElementById('setWilayah').value = st.nama_wilayah || '';
-          document.getElementById('setNominal').value = st.nominal_iuran_wajib || 10000;
+          document.getElementById('setNominal').value = st.nominal_iuran_wajib || 15000;
           document.getElementById('setTahun').value = st.tahun_aktif || 2026;
           document.getElementById('setFonnteToken').value = st.fonnte_token || '';
           document.getElementById('setFonnteAuto').checked = Boolean(st.fonnte_auto_send);
