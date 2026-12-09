@@ -1,0 +1,648 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bansos & Kain Kafan RW 02 Desa Jatake - Kec. Pagedangan</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <link rel="stylesheet" href="assets/css/custom.css" />
+</head>
+<body class="bg-slate-50 text-slate-800 antialiased selection:bg-emerald-600 selection:text-white">
+
+  <!-- Toast Notifikasi Global -->
+  <div id="toastContainer" class="fixed top-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none"></div>
+
+  <!-- Navbar Atas -->
+  <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200 shadow-xs">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <button id="btnToggleSidebar" onclick="toggleMobileSidebar()" class="lg:hidden p-2 rounded-lg text-slate-600 hover:bg-slate-100" aria-label="Buka Menu">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/>
+          </svg>
+        </button>
+        <div class="w-10 h-10 rounded-xl bg-emerald-600 text-white flex items-center justify-center font-bold text-sm shrink-0 shadow-sm">
+          RW02
+        </div>
+        <div class="truncate">
+          <h1 class="font-bold text-sm sm:text-base text-slate-900 truncate">Bantuan Sosial Warga RW 02</h1>
+          <p class="text-xs text-slate-500 truncate">Desa Jatake, Kec. Pagedangan</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 sm:gap-3 shrink-0">
+        <span id="roleBadge" class="hidden sm:inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-700 border border-slate-200">
+          Mode: Umum (Publik)
+        </span>
+        <button id="btnRefreshData" onclick="refreshCurrentView()" class="p-2 rounded-lg text-slate-600 hover:bg-slate-100 border border-slate-200" title="Sinkronkan Data">
+          <svg id="refreshIcon" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+          </svg>
+        </button>
+        <button id="btnOpenLogin" onclick="openLoginModal()" class="px-3.5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-medium transition cursor-pointer">
+          Masuk Pengurus
+        </button>
+        <button id="btnLogout" onclick="logoutUser()" class="hidden px-3.5 py-2 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs sm:text-sm font-medium transition cursor-pointer">
+          Keluar
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Layout Utama: Sidebar + Konten -->
+  <div class="max-w-7xl mx-auto flex min-h-[calc(100vh-4rem)] relative">
+
+    <!-- Backdrop Mobile Sidebar -->
+    <div id="sidebarBackdrop" onclick="toggleMobileSidebar(false)" class="fixed inset-0 bg-slate-900/40 z-30 hidden lg:hidden"></div>
+
+    <!-- Sidebar Navigasi -->
+    <aside id="sidebarMenu" class="fixed lg:sticky top-16 left-0 z-40 h-[calc(100vh-4rem)] w-64 bg-white border-r border-slate-200 -translate-x-full lg:translate-x-0 transition-transform duration-200 flex flex-col justify-between p-4 overflow-y-auto shrink-0">
+      <div class="space-y-1" id="navLinks">
+        <p class="px-3 py-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-400">Transparansi & Statistik</p>
+        <button data-tab="dashboard" onclick="switchTab('dashboard')" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-left bg-emerald-50 text-emerald-700">
+          <span>Dashboard RW 02</span>
+        </button>
+
+        <div id="authMenuSection" class="hidden pt-3 space-y-1">
+          <p class="px-3 py-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-400">Operasional Iuran & Warga</p>
+          <button data-tab="warga" onclick="switchTab('warga')" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-left text-slate-600 hover:bg-slate-100">
+            <span>Master Data Warga</span>
+          </button>
+          <button data-tab="iuran" onclick="switchTab('iuran')" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-left text-slate-600 hover:bg-slate-100">
+            <span>Iuran & Tagihan WA</span>
+          </button>
+          <button data-tab="kain-kafan" onclick="switchTab('kain-kafan')" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-left text-slate-600 hover:bg-slate-100">
+            <span>Stok Kain Kafan</span>
+          </button>
+        </div>
+
+        <div id="adminMenuSection" class="hidden pt-3 space-y-1">
+          <p class="px-3 py-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-400">Administrasi & API</p>
+          <button data-tab="pengaturan" onclick="switchTab('pengaturan')" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-left text-slate-600 hover:bg-slate-100">
+            <span>Pengaturan & Fonnte</span>
+          </button>
+          <button data-tab="users" onclick="switchTab('users')" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-left text-slate-600 hover:bg-slate-100">
+            <span>Manajemen User</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="pt-4 border-t border-slate-100 text-xs text-slate-500 space-y-1">
+        <p id="activeUserInfo" class="font-semibold text-slate-700">Pengunjung Umum</p>
+        <p>Sistem Informasi Sosial & Kas RT/RW</p>
+      </div>
+    </aside>
+
+    <!-- Area Konten Utama -->
+    <main class="flex-1 p-4 sm:p-6 min-w-0 space-y-6">
+
+      <!-- Filter Periode Global (Bulan & Tahun) -->
+      <div class="bg-white rounded-xl border border-slate-200 p-4 flex flex-wrap items-center justify-between gap-4 shadow-2xs">
+        <div>
+          <h2 id="pageTitle" class="text-lg sm:text-xl font-bold text-slate-900">Dashboard Transparansi RW 02</h2>
+          <p id="pageSubtitle" class="text-xs sm:text-sm text-slate-500">Rekapitulasi pemasukan, kekurangan dana, stok kain kafan & status iuran warga</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <select id="filterBulan" onchange="onPeriodChange()" class="px-3 py-2 rounded-lg border border-slate-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
+            <option value="1">Januari</option>
+            <option value="2">Februari</option>
+            <option value="3">Maret</option>
+            <option value="4">April</option>
+            <option value="5">Mei</option>
+            <option value="6">Juni</option>
+            <option value="7">Juli</option>
+            <option value="8">Agustus</option>
+            <option value="9">September</option>
+            <option value="10">Oktober</option>
+            <option value="11">November</option>
+            <option value="12">Desember</option>
+          </select>
+          <select id="filterTahun" onchange="onPeriodChange()" class="px-3 py-2 rounded-lg border border-slate-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
+            <option value="2025">2025</option>
+            <option value="2026" selected>2026</option>
+            <option value="2027">2027</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- ================================================================== -->
+      <!-- TAB 1: DASHBOARD UTAMA & TRANSPARANSI PUBLIK                        -->
+      <!-- ================================================================== -->
+      <section id="tab-dashboard" class="tab-panel space-y-6">
+
+        <!-- Summary Cards -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+          <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-2xs">
+            <p class="text-xs font-semibold uppercase tracking-wide text-slate-500">Pendapatan Bulan Ini</p>
+            <p id="cardPendapatanBulan" class="text-2xl font-bold text-emerald-700 mt-1">Rp 0</p>
+            <p id="cardTarifWajib" class="text-xs text-slate-500 mt-2">Tarif wajib: Rp 10.000 / bln</p>
+          </div>
+
+          <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-2xs">
+            <p class="text-xs font-semibold uppercase tracking-wide text-slate-500">Saldo Kas Keseluruhan</p>
+            <p id="cardSaldoKas" class="text-2xl font-bold text-slate-900 mt-1">Rp 0</p>
+            <p id="cardTotalMasukAll" class="text-xs text-slate-500 mt-2">Akumulasi kas sosial RW 02</p>
+          </div>
+
+          <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-2xs">
+            <p class="text-xs font-semibold uppercase tracking-wide text-slate-500">Kekurangan Dana Tahun Ini</p>
+            <p id="cardKekuranganRW" class="text-2xl font-bold text-amber-600 mt-1">Rp 0</p>
+            <p id="cardPctRW" class="text-xs text-slate-500 mt-2">Tercapai 0% dari target RW 02</p>
+          </div>
+
+          <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-2xs">
+            <p class="text-xs font-semibold uppercase tracking-wide text-slate-500">Stok Kain Kafan Tersedia</p>
+            <p id="cardStokKain" class="text-2xl font-bold text-indigo-700 mt-1">0 Set</p>
+            <p id="cardDetailKain" class="text-xs text-slate-500 mt-2">Masuk: 0 • Terpakai: 0</p>
+          </div>
+        </div>
+
+        <!-- Progress Bar Persentase Pemasukan & Kekurangan Tingkat RW 02 -->
+        <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-2xs space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 class="font-bold text-slate-900">Capaian Dana Tahunan Tingkat RW 02</h3>
+              <p class="text-xs text-slate-500">Perbandingan dana terkumpul dan kekurangan target tahunan seluruh warga wajib iuran</p>
+            </div>
+            <div class="text-right text-xs sm:text-sm font-semibold">
+              <span id="labelPctMasukRW" class="text-emerald-700">Masuk: 0%</span> •
+              <span id="labelPctKurangRW" class="text-rose-600">Kurang: 100%</span>
+            </div>
+          </div>
+          <div class="w-full h-4 bg-rose-100 rounded-full overflow-hidden flex">
+            <div id="progressBarRW" class="bg-emerald-600 h-full transition-all duration-300" style="width: 0%"></div>
+          </div>
+          <div class="flex flex-wrap justify-between text-xs text-slate-600 gap-2">
+            <span id="textTargetRW">Target: Rp 0</span>
+            <span id="textTerkumpulRW">Terkumpul: Rp 0</span>
+            <span id="textKekuranganRW">Kekurangan: Rp 0</span>
+          </div>
+        </div>
+
+        <!-- Grafik Visualisasi Chart.js -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <div class="lg:col-span-2 bg-white rounded-xl border border-slate-200 p-5 shadow-2xs">
+            <h3 class="font-bold text-slate-900 mb-1">Perbandingan Pemasukan vs Kekurangan Dana per RT</h3>
+            <p class="text-xs text-slate-500 mb-4">Dalam Rupiah (Rp) berdasarkan target tahunan warga aktif wajib iuran</p>
+            <div class="h-72">
+              <canvas id="chartPerRT"></canvas>
+            </div>
+          </div>
+
+          <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-2xs">
+            <h3 class="font-bold text-slate-900 mb-1">Proporsi Dana RW 02 (%)</h3>
+            <p class="text-xs text-slate-500 mb-4">Persentase pemasukan terkumpul vs kekurangan dana</p>
+            <div class="h-72 flex items-center justify-center">
+              <canvas id="chartProporsiRW"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <!-- Rekapitulasi Persentase Pemasukan & Kekurangan per RT -->
+        <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-2xs space-y-4">
+          <div class="flex items-center justify-between">
+            <div>
+              <h3 class="font-bold text-slate-900">Rekapitulasi Keuangan & Persentase per RT</h3>
+              <p class="text-xs text-slate-500">Rincian target, pemasukan, kekurangan, serta persentase masuk & kurang tiap RT</p>
+            </div>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-sm text-left border-collapse">
+              <thead>
+                <tr class="border-b border-slate-200 bg-slate-50 text-slate-600 text-xs uppercase">
+                  <th class="py-3 px-3">Wilayah RT</th>
+                  <th class="py-3 px-3 text-center">Warga Wajib</th>
+                  <th class="py-3 px-3 text-center">Bayar Bln Ini</th>
+                  <th class="py-3 px-3 text-right">Target Dana</th>
+                  <th class="py-3 px-3 text-right">Terkumpul</th>
+                  <th class="py-3 px-3 text-right">Kekurangan</th>
+                  <th class="py-3 px-3 text-center">% Masuk</th>
+                  <th class="py-3 px-3 text-center">% Kurang</th>
+                </tr>
+              </thead>
+              <tbody id="tbodyRekapRT" class="divide-y divide-slate-100">
+                <tr><td colspan="8" class="py-6 text-center text-slate-400">Memuat data rekapitulasi RT...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Tabel Transparansi Pembayaran & Kekurangan Per Orang -->
+        <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-2xs space-y-4">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h3 class="font-bold text-slate-900">Transparansi Status Iuran per Warga</h3>
+              <p class="text-xs text-slate-500">Data NIK & No. HP disensor otomatis pada tampilan publik demi menjaga privasi warga</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <select id="transparansiFilterRT" onchange="renderTransparansiWarga()" class="px-3 py-2 rounded-lg border border-slate-300 text-sm bg-white">
+                <option value="ALL">Semua RT</option>
+              </select>
+              <select id="transparansiFilterStatus" onchange="renderTransparansiWarga()" class="px-3 py-2 rounded-lg border border-slate-300 text-sm bg-white">
+                <option value="ALL">Semua Status Bulan Ini</option>
+                <option value="LUNAS_BLN">Sudah Bayar Bulan Ini</option>
+                <option value="BELUM_BLN">Belum Bayar Bulan Ini</option>
+              </select>
+              <input id="transparansiSearch" oninput="renderTransparansiWarga()" type="text" placeholder="Cari nama / blok..." class="px-3 py-2 rounded-lg border border-slate-300 text-sm w-48 sm:w-56" />
+            </div>
+          </div>
+
+          <div class="overflow-x-auto">
+            <table class="w-full text-sm text-left border-collapse">
+              <thead>
+                <tr class="border-b border-slate-200 bg-slate-50 text-slate-600 text-xs uppercase">
+                  <th class="py-3 px-3">Nama Warga</th>
+                  <th class="py-3 px-3">RT / Blok</th>
+                  <th class="py-3 px-3">NIK / No. HP</th>
+                  <th class="py-3 px-3 text-center">Bulan Ini</th>
+                  <th class="py-3 px-3 text-right">Terbayar (Thn)</th>
+                  <th class="py-3 px-3 text-right">Kekurangan</th>
+                  <th class="py-3 px-3 text-center">% Lunas</th>
+                </tr>
+              </thead>
+              <tbody id="tbodyTransparansiWarga" class="divide-y divide-slate-100">
+                <tr><td colspan="7" class="py-6 text-center text-slate-400">Memuat data warga...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================================================================== -->
+      <!-- TAB 2: MASTER DATA WARGA (ADMIN & PETUGAS RT)                      -->
+      <!-- ================================================================== -->
+      <section id="tab-warga" class="tab-panel hidden space-y-6">
+        <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-2xs">
+          <h3 class="font-bold text-slate-900 mb-4">Form Input / Edit Data Warga</h3>
+          <form id="formWarga" onsubmit="submitWargaForm(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <input type="hidden" id="wargaId" />
+            <div>
+              <label class="block text-xs font-medium text-slate-600 mb-1">Nama Lengkap *</label>
+              <input id="wargaNama" type="text" required class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" placeholder="Contoh: Budi Santoso" />
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-slate-600 mb-1">Nomor RT *</label>
+              <select id="wargaRT" required class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm bg-white">
+                <option value="RT 01">RT 01</option>
+                <option value="RT 02">RT 02</option>
+                <option value="RT 03">RT 03</option>
+                <option value="RT 04">RT 04</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-slate-600 mb-1">Alamat / Blok *</label>
+              <input id="wargaAlamat" type="text" required class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" placeholder="Blok C No. 12" />
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-slate-600 mb-1">No. WhatsApp (628xxx)</label>
+              <input id="wargaWA" type="text" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" placeholder="6281234567890" />
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-slate-600 mb-1">NIK (Opsional)</label>
+              <input id="wargaNIK" type="text" maxlength="16" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" placeholder="16 digit NIK" />
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-slate-600 mb-1">Nomor KK (Opsional)</label>
+              <input id="wargaKK" type="text" maxlength="16" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" placeholder="16 digit No. KK" />
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-slate-600 mb-1">Status Warga</label>
+              <select id="wargaStatus" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm bg-white">
+                <option value="Aktif">Aktif</option>
+                <option value="Pindah">Pindah</option>
+                <option value="Meninggal">Meninggal</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-slate-600 mb-1">Kewajiban Iuran</label>
+              <select id="wargaWajibIuran" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm bg-white">
+                <option value="true">Wajib Iuran</option>
+                <option value="false">Bebas Iuran / Dhuafa</option>
+              </select>
+            </div>
+            <div class="sm:col-span-2 lg:col-span-4 flex items-center gap-2 pt-2">
+              <button type="submit" class="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-medium cursor-pointer">
+                Simpan Data Warga
+              </button>
+              <button type="button" onclick="resetWargaForm()" class="px-4 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-medium cursor-pointer">
+                Reset Form
+              </button>
+            </div>
+          </form>
+        </div>
+
+        <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-2xs">
+          <h3 class="font-bold text-slate-900 mb-3">Daftar Master Warga</h3>
+          <div class="overflow-x-auto">
+            <table class="w-full text-sm text-left border-collapse">
+              <thead>
+                <tr class="border-b border-slate-200 bg-slate-50 text-slate-600 text-xs uppercase">
+                  <th class="py-3 px-3">Nama Lengkap</th>
+                  <th class="py-3 px-3">RT / Alamat</th>
+                  <th class="py-3 px-3">No. WA</th>
+                  <th class="py-3 px-3 text-center">Status</th>
+                  <th class="py-3 px-3 text-center">Iuran</th>
+                  <th class="py-3 px-3 text-right">Aksi</th>
+                </tr>
+              </thead>
+              <tbody id="tbodyMasterWarga" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================================================================== -->
+      <!-- TAB 3: MANAJEMEN IURAN, FILTER SUDAH/BELUM BAYAR & NOTIFIKASI WA    -->
+      <!-- ================================================================== -->
+      <section id="tab-iuran" class="tab-panel hidden space-y-6">
+        <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-2xs">
+          <h3 class="font-bold text-slate-900 mb-4">Catat Pembayaran Iuran Bulanan</h3>
+          <form id="formTransaksi" onsubmit="submitTransaksiForm(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div class="sm:col-span-2">
+              <label class="block text-xs font-medium text-slate-600 mb-1">Pilih Warga *</label>
+              <select id="txWargaId" required class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm bg-white"></select>
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-slate-600 mb-1">Nominal Bayar (Rp) *</label>
+              <input id="txNominal" type="number" min="1000" step="500" required class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" value="10000" />
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-slate-600 mb-1">Tanggal Bayar *</label>
+              <input id="txTanggal" type="date" required class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-slate-600 mb-1">Metode Pembayaran</label>
+              <select id="txMetode" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm bg-white">
+                <option value="Tunai">Tunai</option>
+                <option value="Transfer Bank">Transfer Bank</option>
+                <option value="QRIS">QRIS</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-slate-600 mb-1">Catatan</label>
+              <input id="txCatatan" type="text" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" placeholder="Opsional" />
+            </div>
+            <div class="sm:col-span-2 flex items-end gap-3">
+              <label class="inline-flex items-center gap-2 text-sm text-slate-700 cursor-pointer py-2">
+                <input id="txKirimWA" type="checkbox" checked class="rounded border-slate-300 text-emerald-600 focus:ring-emerald-500" />
+                <span>Kirim Bukti Bayar WA (Fonnte)</span>
+              </label>
+              <button type="submit" class="px-5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-medium cursor-pointer">
+                Simpan Pembayaran
+              </button>
+            </div>
+          </form>
+        </div>
+
+        <!-- Daftar Sudah Bayar vs Belum Bayar + Broadcast Pengingat WA -->
+        <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-2xs space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h3 class="font-bold text-slate-900">Monitoring Status Bayar Periode Terpilih</h3>
+              <p class="text-xs text-slate-500">Filter otomatis warga yang sudah bayar atau belum bayar dan kirim pengingat WhatsApp</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <select id="iuranFilterRT" onchange="renderMonitoringIuran()" class="px-3 py-2 rounded-lg border border-slate-300 text-sm bg-white">
+                <option value="ALL">Semua RT</option>
+              </select>
+              <select id="iuranFilterBayar" onchange="renderMonitoringIuran()" class="px-3 py-2 rounded-lg border border-slate-300 text-sm bg-white">
+                <option value="BELUM">Belum Bayar</option>
+                <option value="SUDAH">Sudah Bayar</option>
+              </select>
+              <button onclick="broadcastReminderWA()" class="px-4 py-2 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-sm font-medium cursor-pointer">
+                Kirim Pengingat WA (Belum Bayar)
+              </button>
+            </div>
+          </div>
+
+          <div class="overflow-x-auto">
+            <table class="w-full text-sm text-left border-collapse">
+              <thead>
+                <tr class="border-b border-slate-200 bg-slate-50 text-slate-600 text-xs uppercase">
+                  <th class="py-3 px-3">Nama Warga</th>
+                  <th class="py-3 px-3">RT / Blok</th>
+                  <th class="py-3 px-3">No. WA</th>
+                  <th class="py-3 px-3 text-center">Status Periode</th>
+                  <th class="py-3 px-3 text-right">Aksi WA</th>
+                </tr>
+              </thead>
+              <tbody id="tbodyMonitoringIuran" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================================================================== -->
+      <!-- TAB 4: MANAJEMEN STOK KAIN KAFAN                                   -->
+      <!-- ================================================================== -->
+      <section id="tab-kain-kafan" class="tab-panel hidden space-y-6">
+        <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-2xs">
+          <h3 class="font-bold text-slate-900 mb-4">Catat Mutasi Kain Kafan (Masuk / Keluar)</h3>
+          <form id="formKainKafan" onsubmit="submitKainKafanForm(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div>
+              <label class="block text-xs font-medium text-slate-600 mb-1">Jenis Mutasi *</label>
+              <select id="kfJenis" onchange="toggleKainFields()" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm bg-white">
+                <option value="MASUK">Stok Masuk (Pengadaan/Donasi)</option>
+                <option value="KELUAR">Stok Keluar (Digunakan Warga)</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-slate-600 mb-1">Jumlah (Set) *</label>
+              <input id="kfJumlah" type="number" min="1" required class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" value="1" />
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-slate-600 mb-1">Tanggal *</label>
+              <input id="kfTanggal" type="date" required class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-slate-600 mb-1">RT Terkait</label>
+              <input id="kfRT" type="text" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" placeholder="Contoh: RT 02" />
+            </div>
+            <div id="kfPenerimaWrap" class="hidden sm:col-span-2">
+              <label class="block text-xs font-medium text-slate-600 mb-1">Nama Almarhum / Penerima</label>
+              <input id="kfPenerima" type="text" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" placeholder="Nama almarhum/almarhumah" />
+            </div>
+            <div id="kfBiayaWrap" class="sm:col-span-2 flex flex-wrap items-end gap-4">
+              <div class="flex-1 min-w-40">
+                <label class="block text-xs font-medium text-slate-600 mb-1">Biaya Pengadaan (Rp)</label>
+                <input id="kfBiaya" type="number" min="0" step="1000" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" value="0" />
+              </div>
+              <label class="inline-flex items-center gap-2 text-sm text-slate-700 py-2 cursor-pointer">
+                <input id="kfPotongKas" type="checkbox" class="rounded border-slate-300 text-emerald-600" />
+                <span>Potong Kas Sosial RW</span>
+              </label>
+            </div>
+            <div class="sm:col-span-2 lg:col-span-4">
+              <label class="block text-xs font-medium text-slate-600 mb-1">Keterangan</label>
+              <input id="kfKeterangan" type="text" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" placeholder="Catatan tambahan" />
+            </div>
+            <div class="sm:col-span-2 lg:col-span-4">
+              <button type="submit" class="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-medium cursor-pointer">
+                Simpan Mutasi Kain Kafan
+              </button>
+            </div>
+          </form>
+        </div>
+
+        <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-2xs">
+          <h3 class="font-bold text-slate-900 mb-3">Riwayat Stok & Penggunaan Kain Kafan</h3>
+          <div class="overflow-x-auto">
+            <table class="w-full text-sm text-left border-collapse">
+              <thead>
+                <tr class="border-b border-slate-200 bg-slate-50 text-slate-600 text-xs uppercase">
+                  <th class="py-3 px-3">Tanggal</th>
+                  <th class="py-3 px-3 text-center">Jenis</th>
+                  <th class="py-3 px-3 text-center">Jumlah</th>
+                  <th class="py-3 px-3">Penerima / RT</th>
+                  <th class="py-3 px-3 text-right">Biaya</th>
+                  <th class="py-3 px-3">Keterangan</th>
+                  <th class="py-3 px-3 text-right">Aksi</th>
+                </tr>
+              </thead>
+              <tbody id="tbodyKainKafan" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================================================================== -->
+      <!-- TAB 5: PENGATURAN IURAN & INTEGRASI FONNTE (ADMIN ONLY)            -->
+      <!-- ================================================================== -->
+      <section id="tab-pengaturan" class="tab-panel hidden">
+        <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-2xs max-w-2xl">
+          <h3 class="font-bold text-slate-900 mb-1">Pengaturan Iuran Wajib & API WhatsApp Fonnte</h3>
+          <p class="text-xs text-slate-500 mb-4">Konfigurasi ini berlaku untuk seluruh perhitungan tagihan dan pengiriman pesan WhatsApp</p>
+          <form id="formSettings" onsubmit="submitSettingsForm(event)" class="space-y-4">
+            <div>
+              <label class="block text-xs font-medium text-slate-600 mb-1">Nama Wilayah</label>
+              <input id="setWilayah" type="text" required class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" />
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label class="block text-xs font-medium text-slate-600 mb-1">Nominal Iuran Wajib / Bulan (Rp)</label>
+                <input id="setNominal" type="number" min="1000" step="500" required class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" />
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-slate-600 mb-1">Tahun Buku Aktif</label>
+                <input id="setTahun" type="number" min="2024" max="2035" required class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" />
+              </div>
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-slate-600 mb-1">Token API Fonnte (`Authorization`)</label>
+              <input id="setFonnteToken" type="password" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" placeholder="Masukkan token dari dashboard Fonnte" />
+            </div>
+            <label class="inline-flex items-center gap-2 text-sm text-slate-700 cursor-pointer">
+              <input id="setFonnteAuto" type="checkbox" class="rounded border-slate-300 text-emerald-600" />
+              <span>Kirim bukti pembayaran WhatsApp otomatis saat transaksi disimpan</span>
+            </label>
+            <div class="pt-2">
+              <button type="submit" class="px-5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-medium cursor-pointer">
+                Simpan Pengaturan
+              </button>
+            </div>
+          </form>
+        </div>
+      </section>
+
+      <!-- ================================================================== -->
+      <!-- TAB 6: MANAJEMEN USER (ADMIN ONLY)                                 -->
+      <!-- ================================================================== -->
+      <section id="tab-users" class="tab-panel hidden space-y-6">
+        <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-2xs max-w-3xl">
+          <h3 class="font-bold text-slate-900 mb-4">Tambah / Edit Akun Pengurus & Kader RT</h3>
+          <form id="formUser" onsubmit="submitUserForm(event)" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <input type="hidden" id="usrId" />
+            <div>
+              <label class="block text-xs font-medium text-slate-600 mb-1">Nama Lengkap *</label>
+              <input id="usrNama" type="text" required class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-slate-600 mb-1">Username *</label>
+              <input id="usrUsername" type="text" required class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-slate-600 mb-1">Password (kosongkan jika tidak diubah)</label>
+              <input id="usrPassword" type="password" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-slate-600 mb-1">Role Akses</label>
+              <select id="usrRole" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm bg-white">
+                <option value="petugas_rt">User (Petugas / Kader RT)</option>
+                <option value="admin">Admin</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-slate-600 mb-1">Wilayah RT</label>
+              <input id="usrRT" type="text" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" value="RT 01" />
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-slate-600 mb-1">No. WhatsApp</label>
+              <input id="usrWA" type="text" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" placeholder="628xxx" />
+            </div>
+            <div class="sm:col-span-2 flex gap-2">
+              <button type="submit" class="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-medium cursor-pointer">
+                Simpan Akun
+              </button>
+              <button type="button" onclick="resetUserForm()" class="px-4 py-2 rounded-lg bg-slate-100 text-slate-700 text-sm font-medium cursor-pointer">
+                Reset
+              </button>
+            </div>
+          </form>
+        </div>
+
+        <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-2xs">
+          <h3 class="font-bold text-slate-900 mb-3">Daftar Akun Pengguna</h3>
+          <div class="overflow-x-auto">
+            <table class="w-full text-sm text-left border-collapse">
+              <thead>
+                <tr class="border-b border-slate-200 bg-slate-50 text-slate-600 text-xs uppercase">
+                  <th class="py-3 px-3">Nama</th>
+                  <th class="py-3 px-3">Username</th>
+                  <th class="py-3 px-3">Role</th>
+                  <th class="py-3 px-3">Wilayah</th>
+                  <th class="py-3 px-3 text-right">Aksi</th>
+                </tr>
+              </thead>
+              <tbody id="tbodyUsers" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- Modal Login -->
+  <div id="loginModal" class="fixed inset-0 z-50 bg-slate-900/50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-slate-200 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-lg font-bold text-slate-900">Masuk Panel Pengurus RW 02</h3>
+        <button onclick="closeLoginModal()" class="text-slate-400 hover:text-slate-600 text-xl font-bold cursor-pointer">&times;</button>
+      </div>
+      <p class="text-xs text-slate-500">Gunakan akun Admin atau Petugas/Kader RT. Warga umum tidak perlu login untuk melihat transparansi.</p>
+      <form onsubmit="submitLogin(event)" class="space-y-3">
+        <div>
+          <label class="block text-xs font-medium text-slate-600 mb-1">Username</label>
+          <input id="loginUsername" type="text" required class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" placeholder="admin atau kader_rt01" />
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-600 mb-1">Password</label>
+          <input id="loginPassword" type="password" required class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" placeholder="••••••••" />
+        </div>
+        <button type="submit" class="w-full py-2.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold cursor-pointer">
+          Masuk Sekarang
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <script src="assets/js/config.js"></script>
+  <script src="assets/js/api.js"></script>
+  <script src="assets/js/charts.js"></script>
+  <script src="assets/js/public-view.js"></script>
+  <script src="assets/js/admin-view.js"></script>
+  <script src="assets/js/app.js"></script>
+</body>
+</html>
+
