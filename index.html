@@ -347,10 +347,21 @@
         <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-2xs space-y-4">
           <div>
             <h3 class="font-bold text-slate-900">Catat Pembayaran Iuran Bulanan</h3>
-            <p class="text-xs text-slate-500 mt-0.5">Pembayaran kelipatan Rp 15.000 otomatis melunasi bulan periode terpilih beserta bulan-bulan berikutnya sesuai jumlah bulan yang dibayar.</p>
+            <p class="text-xs text-slate-500 mt-0.5">Ketik nama warga lalu klik salah satu hasil pencarian • Pembayaran kelipatan Rp 15.000 otomatis melunasi bulan-bulan berikutnya.</p>
           </div>
           <form id="formTransaksi" onsubmit="submitTransaksiForm(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            <div class="sm:col-span-2"><label class="block text-xs font-medium text-slate-600 mb-1">Pilih Warga *</label><select id="txWargaId" onchange="updateMultiMonthPreview()" required class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm bg-white"></select></div>
+            <div class="sm:col-span-2">
+              <label class="block text-xs font-medium text-slate-600 mb-1">Cari & Pilih Warga *</label>
+              <input type="hidden" id="txWargaId" required />
+              <div class="relative">
+                <input id="txWargaSearch" oninput="onTxWargaSearch()" onfocus="onTxWargaSearch()" type="text" autocomplete="off" placeholder="Ketik nama warga, RT, atau blok lalu klik salah satu nama..." class="w-full px-3.5 py-2 rounded-lg border border-slate-300 text-sm bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+                <div id="txWargaDropdown" class="hidden absolute left-0 right-0 mt-1 max-h-60 overflow-y-auto bg-white border border-slate-200 rounded-xl shadow-lg z-30 divide-y divide-slate-100"></div>
+              </div>
+              <div id="txSelectedWargaBadge" class="hidden mt-1.5 px-3 py-1.5 rounded-lg bg-slate-100 border border-slate-200 flex items-center justify-between gap-2 text-xs">
+                <span id="txSelectedWargaText" class="font-semibold text-slate-800 truncate">-</span>
+                <button type="button" onclick="clearSelectedTxWarga()" class="text-rose-600 hover:underline font-medium shrink-0 cursor-pointer">Ganti</button>
+              </div>
+            </div>
             <div>
               <label class="block text-xs font-medium text-slate-600 mb-1">Nominal Bayar (Rp) *</label>
               <select id="txNominal" onchange="updateMultiMonthPreview()" required class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm bg-white">
@@ -639,11 +650,83 @@
       }
     }
 
-    /**
-     * Memecah nominal bayar kelipatan Rp 15.000 menjadi alokasi bulanan berurutan.
-     * Jika bulan tertentu sudah lunas (sudah ada transaksi > 0 untuk warga tsb),
-     * otomatis melompat ke bulan belum lunas berikutnya (termasuk lintas tahun jika melewati Desember).
-     */
+    function getEligibleTxWargaList() {
+      const list = window.AppState?.dashboardData?.warga || [];
+      const user = window.AppState?.currentUser;
+      const canAll = hasAllRTAccess(user);
+      return list.filter(w =>
+        String(w.status_warga || 'Aktif').toLowerCase() === 'aktif' &&
+        (canAll || isWargaInUserRT(w, user))
+      );
+    }
+
+    function selectTxWarga(wargaId) {
+      const found = getEligibleTxWargaList().find(w => String(w.id) === String(wargaId));
+      if (!found) return;
+
+      document.getElementById('txWargaId').value = found.id;
+      const sInput = document.getElementById('txWargaSearch');
+      if (sInput) sInput.value = found.nama_lengkap;
+      document.getElementById('txWargaDropdown')?.classList.add('hidden');
+
+      const badge = document.getElementById('txSelectedWargaBadge');
+      const badgeText = document.getElementById('txSelectedWargaText');
+      if (badge && badgeText) {
+        badgeText.textContent = `${found.nama_lengkap} (${found.rt} • ${found.alamat_blok || '-'}) — ${found.sudah_bayar_bulan_ini ? 'Sudah Bayar Bln Ini' : 'Belum Bayar Bln Ini'}`;
+        badge.classList.remove('hidden');
+      }
+      updateMultiMonthPreview();
+    }
+
+    function clearSelectedTxWarga() {
+      document.getElementById('txWargaId').value = '';
+      const sInput = document.getElementById('txWargaSearch');
+      if (sInput) {
+        sInput.value = '';
+        sInput.focus();
+      }
+      document.getElementById('txSelectedWargaBadge')?.classList.add('hidden');
+      updateMultiMonthPreview();
+    }
+
+    function onTxWargaSearch() {
+      const input = document.getElementById('txWargaSearch');
+      const drop = document.getElementById('txWargaDropdown');
+      if (!input || !drop) return;
+
+      const q = input.value.trim().toLowerCase();
+      const list = getEligibleTxWargaList();
+      const matches = list.filter(w =>
+        !q || `${w.nama_lengkap || ''} ${w.rt || ''} ${w.alamat_blok || ''}`.toLowerCase().includes(q)
+      ).slice(0, 15);
+
+      if (!matches.length) {
+        drop.innerHTML = `<div class="p-3 text-xs text-slate-400">Nama warga aktif tidak ditemukan.</div>`;
+      } else {
+        drop.innerHTML = matches.map(w => `
+          <button type="button" onclick="selectTxWarga('${escapeHtml(w.id)}')" class="w-full text-left px-4 py-2.5 hover:bg-emerald-50 flex items-center justify-between gap-3 cursor-pointer">
+            <div class="min-w-0">
+              <div class="text-sm font-semibold text-slate-900 truncate">${escapeHtml(w.nama_lengkap)}</div>
+              <div class="text-xs text-slate-500 truncate">${escapeHtml(w.rt)} • ${escapeHtml(w.alamat_blok || '-')}</div>
+            </div>
+            <span class="text-xs font-semibold ${w.sudah_bayar_bulan_ini ? 'text-emerald-700' : 'text-amber-700'} shrink-0">
+              ${w.sudah_bayar_bulan_ini ? 'Lunas Bln Ini' : (w.persentase_lunas || 0) + '%'}
+            </span>
+          </button>
+        `).join('');
+      }
+      drop.classList.remove('hidden');
+    }
+
+    document.addEventListener('click', (e) => {
+      if (!e.target.closest('#dashboardQuickSearch') && !e.target.closest('#quickSearchDropdown')) {
+        document.getElementById('quickSearchDropdown')?.classList.add('hidden');
+      }
+      if (!e.target.closest('#txWargaSearch') && !e.target.closest('#txWargaDropdown')) {
+        document.getElementById('txWargaDropdown')?.classList.add('hidden');
+      }
+    });
+
     function computeMonthAllocations(wargaId, startBulan, startTahun, jumlahBulan, existingTxList) {
       const paidSet = new Set(
         (existingTxList || [])
@@ -1071,12 +1154,6 @@
       drop.classList.remove('hidden');
     }
 
-    document.addEventListener('click', (e) => {
-      if (!e.target.closest('#dashboardQuickSearch') && !e.target.closest('#quickSearchDropdown')) {
-        document.getElementById('quickSearchDropdown')?.classList.add('hidden');
-      }
-    });
-
     const PublicView = {
       renderDashboard(data, bulan, tahun) {
         const s = data.summary || {};
@@ -1295,7 +1372,7 @@
         document.getElementById('kfTanggal').value = document.getElementById('kfTanggal').value || new Date().toISOString().slice(0, 10);
 
         this.renderMasterWarga(data.warga || [], user);
-        this.populateWargaSelect(data.warga || [], user);
+        this.syncSelectedTxWargaDisplay(data.warga || []);
         updateMultiMonthPreview();
         this.renderMonitoringIuran(data.warga || [], data.transaksi || [], user);
         this.renderKainKafan(data.kainKafan || [], user);
@@ -1334,14 +1411,25 @@
           </tr>
         `).join('') : `<tr><td colspan="6" class="py-6 text-center text-slate-400">Belum ada data warga.</td></tr>`;
       },
-      populateWargaSelect(list, user) {
-        const sel = document.getElementById('txWargaId');
-        const prevVal = sel.value;
-        const canAll = hasAllRTAccess(user);
-        const elig = list.filter(w => String(w.status_warga || 'Aktif').toLowerCase() === 'aktif' && (canAll || isWargaInUserRT(w, user)));
-        sel.innerHTML = `<option value="">-- Pilih Warga --</option>` + elig.map(w => `<option value="${escapeHtml(w.id)}">${escapeHtml(w.nama_lengkap)} (${escapeHtml(w.rt)})</option>`).join('');
-        if (prevVal && elig.some(w => String(w.id) === String(prevVal))) {
-          sel.value = prevVal;
+      syncSelectedTxWargaDisplay(allWarga) {
+        const idEl = document.getElementById('txWargaId');
+        const sInput = document.getElementById('txWargaSearch');
+        const badge = document.getElementById('txSelectedWargaBadge');
+        const badgeText = document.getElementById('txSelectedWargaText');
+        if (!idEl || !sInput || !badge || !badgeText) return;
+
+        const eligible = getEligibleTxWargaList();
+        const found = idEl.value ? eligible.find(w => String(w.id) === String(idEl.value)) : null;
+
+        if (found) {
+          sInput.value = found.nama_lengkap;
+          badgeText.textContent = `${found.nama_lengkap} (${found.rt} • ${found.alamat_blok || '-'}) — ${found.sudah_bayar_bulan_ini ? 'Sudah Bayar Bln Ini' : 'Belum Bayar Bln Ini'}`;
+          badge.classList.remove('hidden');
+        } else {
+          if (idEl.value && !allWarga.some(w => String(w.id) === String(idEl.value))) {
+            idEl.value = '';
+          }
+          badge.classList.add('hidden');
         }
       },
       renderMonitoringIuran(warga, txList, user) {
@@ -1761,7 +1849,8 @@
       const sendWA = document.getElementById('txKirimWA').checked;
 
       if (!wargaId) {
-        return showToast('Pilih warga terlebih dahulu.', 'error');
+        document.getElementById('txWargaSearch')?.focus();
+        return showToast('Ketik lalu klik nama warga dari daftar pencarian terlebih dahulu.', 'error');
       }
       if (!Number.isFinite(nominal) || nominal < 15000 || nominal > 180000 || nominal % 15000 !== 0) {
         return showToast('Nominal bayar harus kelipatan Rp 15.000 (Rp 15.000 - Rp 180.000).', 'error');
@@ -1786,7 +1875,6 @@
         const periodeStr = allocations.map(s => `${getNamaBulan(s.bulan)} ${s.tahun}`).join(', ');
 
         if (isGasConfigured()) {
-          // Kirim alokasi bulanan (masing-masing Rp 15.000) agar setiap bulan tercatat lunas di spreadsheet
           for (let i = 0; i < allocations.length; i++) {
             const slot = allocations[i];
             const isFirst = i === 0;
@@ -1803,7 +1891,6 @@
               metode_bayar: metodeBayar,
               catatan: autoCatatan
             }, window.AppState.token, {
-              // Kirim notifikasi WA sekali saja pada entri pertama agar tidak spam warga
               send_wa: isFirst ? sendWA : false,
               total_nominal_bayar: nominal,
               jumlah_bulan: allocations.length,
@@ -1832,8 +1919,12 @@
           showToast(res.message, 'success');
         }
 
+        document.getElementById('txWargaId').value = '';
+        document.getElementById('txWargaSearch').value = '';
+        document.getElementById('txSelectedWargaBadge')?.classList.add('hidden');
         document.getElementById('txNominal').value = '15000';
         document.getElementById('txCatatan').value = '';
+        updateMultiMonthPreview();
         await refreshCurrentView({ force: true });
       } catch (err) {
         showToast(err.message, 'error');
