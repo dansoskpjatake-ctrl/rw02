@@ -67,30 +67,30 @@
     <!-- Sidebar Navigasi -->
     <aside id="sidebarMenu" class="fixed lg:sticky top-16 left-0 z-40 h-[calc(100vh-4rem)] w-64 bg-white border-r border-slate-200 -translate-x-full lg:translate-x-0 transition-transform duration-200 flex flex-col justify-between p-4 overflow-y-auto shrink-0">
       <div class="space-y-1" id="navLinks">
-        <p class="px-3 py-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-400">Transparansi & Statistik</p>
-        <button type="button" data-tab="dashboard" onclick="switchTab('dashboard')" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-left bg-emerald-50 text-emerald-700 cursor-pointer">
+        <p class="px-3 py-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-500">Transparansi & Statistik</p>
+        <button type="button" data-tab="dashboard" onclick="switchTab('dashboard')" class="nav-btn w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-lg text-sm font-medium text-left bg-emerald-50 text-emerald-700 border border-emerald-200 cursor-pointer">
           <span>Dashboard RW 02</span>
         </button>
 
         <div id="authMenuSection" class="hidden pt-3 space-y-1">
-          <p class="px-3 py-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-400">Operasional Iuran & Warga</p>
-          <button type="button" data-tab="warga" onclick="switchTab('warga')" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-left text-slate-600 hover:bg-slate-100 cursor-pointer">
+          <p class="px-3 py-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-500">Operasional Iuran & Warga</p>
+          <button type="button" data-tab="warga" onclick="switchTab('warga')" class="nav-btn w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-lg text-sm font-medium text-left text-slate-700 hover:bg-slate-100 cursor-pointer">
             <span>Master Data Warga</span>
           </button>
-          <button type="button" data-tab="iuran" onclick="switchTab('iuran')" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-left text-slate-600 hover:bg-slate-100 cursor-pointer">
+          <button type="button" data-tab="iuran" onclick="switchTab('iuran')" class="nav-btn w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-lg text-sm font-medium text-left text-slate-700 hover:bg-slate-100 cursor-pointer">
             <span>Iuran & Tagihan WA</span>
           </button>
-          <button type="button" data-tab="kain-kafan" onclick="switchTab('kain-kafan')" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-left text-slate-600 hover:bg-slate-100 cursor-pointer">
+          <button type="button" data-tab="kain-kafan" onclick="switchTab('kain-kafan')" class="nav-btn w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-lg text-sm font-medium text-left text-slate-700 hover:bg-slate-100 cursor-pointer">
             <span>Stok Kain Kafan</span>
           </button>
         </div>
 
         <div id="adminMenuSection" class="hidden pt-3 space-y-1">
-          <p class="px-3 py-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-400">Administrasi & API</p>
-          <button type="button" data-tab="pengaturan" onclick="switchTab('pengaturan')" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-left text-slate-600 hover:bg-slate-100 cursor-pointer">
+          <p class="px-3 py-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-500">Administrasi & API</p>
+          <button type="button" data-tab="pengaturan" onclick="switchTab('pengaturan')" class="nav-btn w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-lg text-sm font-medium text-left text-slate-700 hover:bg-slate-100 cursor-pointer">
             <span>Pengaturan & Fonnte</span>
           </button>
-          <button type="button" data-tab="users" onclick="switchTab('users')" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-left text-slate-600 hover:bg-slate-100 cursor-pointer">
+          <button type="button" data-tab="users" onclick="switchTab('users')" class="nav-btn w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-lg text-sm font-medium text-left text-slate-700 hover:bg-slate-100 cursor-pointer">
             <span>Manajemen User</span>
           </button>
         </div>
@@ -445,11 +445,20 @@
 
   <script>
     const APP_CONFIG = {
-      GAS_WEB_APP_URL: 'https://script.google.com/macros/s/AKfycbwQpDfa8H_UnJUdOpAGc8FzWOdRarutyXkdUc6UCqd-hcWHFah3D8Ij765etvxzWs8/exec',
+      GAS_WEB_APP_URL: 'GANTI_DENGAN_DEPLOYMENT_ID_ANDA',
       SESSION_STORAGE_KEY: 'bansos_rw02_session_v1',
       LOCAL_DB_KEY: 'bansos_rw02_local_db_v1',
       DEFAULT_RT_LIST: ['RT 01', 'RT 02', 'RT 03', 'RT 04'],
       BULAN_LIST: ['', 'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember']
+    };
+
+    const TAB_META = {
+      dashboard: { title: 'Dashboard Transparansi RW 02', sub: 'Rekapitulasi pemasukan, kekurangan dana, stok kain kafan & status iuran warga' },
+      warga: { title: 'Master Data Warga', sub: 'Kelola data kepala keluarga/warga, status iuran, dan nomor WhatsApp RW 02' },
+      iuran: { title: 'Iuran & Tagihan WA', sub: 'Catat pembayaran bulanan dan kirim bukti/pengingat WhatsApp via Fonnte' },
+      'kain-kafan': { title: 'Stok Kain Kafan', sub: 'Catat stok masuk, pemakaian/pengeluaran, dan biaya pengadaan kain kafan' },
+      pengaturan: { title: 'Pengaturan & Fonnte', sub: 'Atur nominal iuran wajib, tahun buku aktif, dan token API WhatsApp Fonnte' },
+      users: { title: 'Manajemen User', sub: 'Kelola akun Admin dan Petugas/Kader RT' }
     };
 
     function isGasConfigured() {
@@ -976,7 +985,7 @@
         if (!user) return;
         const rtSel = document.getElementById('wargaRT');
         if (rtSel) {
-          if (user.role === 'petugas_rt' && user.wilayah_rt && user.wilayah_rt !== 'ALL') {
+          if (String(user.role || '').toLowerCase() === 'petugas_rt' && user.wilayah_rt && user.wilayah_rt !== 'ALL') {
             rtSel.value = user.wilayah_rt;
             rtSel.disabled = true;
           } else {
@@ -991,7 +1000,7 @@
         this.renderMonitoringIuran(data.warga || [], data.transaksi || [], user);
         this.renderKainKafan(data.kainKafan || [], user);
 
-        if (user.role === 'admin') {
+        if (String(user.role || '').toLowerCase() === 'admin') {
           const st = data.settings || {};
           document.getElementById('setWilayah').value = st.nama_wilayah || '';
           document.getElementById('setNominal').value = st.nominal_iuran_wajib || 10000;
@@ -1003,7 +1012,8 @@
       },
       renderMasterWarga(list, user) {
         const tb = document.getElementById('tbodyMasterWarga');
-        const vis = list.filter(w => user.role === 'admin' || !user.wilayah_rt || user.wilayah_rt === 'ALL' || w.rt === user.wilayah_rt);
+        const isAdmin = String(user.role || '').toLowerCase() === 'admin';
+        const vis = list.filter(w => isAdmin || !user.wilayah_rt || user.wilayah_rt === 'ALL' || w.rt === user.wilayah_rt);
         tb.innerHTML = vis.length ? vis.map(w => `
           <tr class="hover:bg-slate-50">
             <td class="py-3 px-3 font-semibold">${escapeHtml(w.nama_lengkap)}</td>
@@ -1012,7 +1022,7 @@
             <td class="py-3 px-3 text-center text-xs">${escapeHtml(w.status_warga)}</td>
             <td class="py-3 px-3 text-center text-xs">${w.wajib_iuran ? 'Wajib' : 'Bebas'}</td>
             <td class="py-3 px-3 text-right space-x-2">
-              ${user.role === 'admin'
+              ${isAdmin
                 ? `<button type="button" onclick="editWarga('${escapeHtml(w.id)}')" class="text-xs text-emerald-700 hover:underline cursor-pointer">Edit</button><button type="button" onclick="deleteWarga('${escapeHtml(w.id)}')" class="text-xs text-rose-600 hover:underline cursor-pointer">Hapus</button>`
                 : `<span class="text-xs text-slate-400">Terkunci</span>`}
             </td>
@@ -1021,19 +1031,21 @@
       },
       populateWargaSelect(list, user) {
         const sel = document.getElementById('txWargaId');
-        const elig = list.filter(w => w.status_warga === 'Aktif' && (user.role === 'admin' || !user.wilayah_rt || user.wilayah_rt === 'ALL' || w.rt === user.wilayah_rt));
+        const isAdmin = String(user.role || '').toLowerCase() === 'admin';
+        const elig = list.filter(w => w.status_warga === 'Aktif' && (isAdmin || !user.wilayah_rt || user.wilayah_rt === 'ALL' || w.rt === user.wilayah_rt));
         sel.innerHTML = `<option value="">-- Pilih Warga --</option>` + elig.map(w => `<option value="${escapeHtml(w.id)}">${escapeHtml(w.nama_lengkap)} (${escapeHtml(w.rt)})</option>`).join('');
       },
       renderMonitoringIuran(warga, txList, user) {
         const tb = document.getElementById('tbodyMonitoringIuran');
         const rtF = document.getElementById('iuranFilterRT')?.value || 'ALL';
         const bayarF = document.getElementById('iuranFilterBayar')?.value || 'BELUM';
+        const isAdmin = String(user.role || '').toLowerCase() === 'admin';
         const txMap = {};
         (txList || []).forEach(t => { txMap[t.warga_id] = t; });
 
         const rows = warga.filter(w => {
           if (w.status_warga !== 'Aktif' || !w.wajib_iuran) return false;
-          if (user.role === 'petugas_rt' && user.wilayah_rt && user.wilayah_rt !== 'ALL' && w.rt !== user.wilayah_rt) return false;
+          if (!isAdmin && user.wilayah_rt && user.wilayah_rt !== 'ALL' && w.rt !== user.wilayah_rt) return false;
           if (rtF !== 'ALL' && w.rt !== rtF) return false;
           if (bayarF === 'SUDAH' && !w.sudah_bayar_bulan_ini) return false;
           if (bayarF === 'BELUM' && w.sudah_bayar_bulan_ini) return false;
@@ -1050,6 +1062,7 @@
       },
       renderKainKafan(list, user) {
         const tb = document.getElementById('tbodyKainKafan');
+        const isAdmin = String(user.role || '').toLowerCase() === 'admin';
         tb.innerHTML = list.length ? list.map(k => `
           <tr class="hover:bg-slate-50">
             <td class="py-3 px-3 text-xs font-mono">${escapeHtml(k.tanggal)}</td>
@@ -1058,7 +1071,7 @@
             <td class="py-3 px-3 text-sm">${escapeHtml(k.jenis_mutasi === 'KELUAR' ? (k.nama_penerima_almarhum || '-') : (k.rt || '-'))}</td>
             <td class="py-3 px-3 text-right text-sm">${formatRupiah(k.biaya_pengadaan)}</td>
             <td class="py-3 px-3 text-xs">${escapeHtml(k.keterangan || '-')}</td>
-            <td class="py-3 px-3 text-right">${user.role === 'admin' ? `<button type="button" onclick="deleteKainKafan('${escapeHtml(k.id)}')" class="text-xs text-rose-600 hover:underline cursor-pointer">Hapus</button>` : '-'}</td>
+            <td class="py-3 px-3 text-right">${isAdmin ? `<button type="button" onclick="deleteKainKafan('${escapeHtml(k.id)}')" class="text-xs text-rose-600 hover:underline cursor-pointer">Hapus</button>` : '-'}</td>
           </tr>
         `).join('') : `<tr><td colspan="7" class="py-6 text-center text-slate-400">Belum ada mutasi kain kafan.</td></tr>`;
       },
@@ -1108,13 +1121,14 @@
       const info = document.getElementById('activeUserInfo');
 
       if (user) {
-        const label = user.role === 'admin' ? 'Mode: Admin RW 02' : `Mode: Petugas (${user.wilayah_rt || 'RT'})`;
+        const isAdmin = String(user.role || '').toLowerCase() === 'admin';
+        const label = isAdmin ? 'Mode: Admin RW 02' : `Mode: Petugas (${user.wilayah_rt || 'RT'})`;
         badge.textContent = label;
         badge.className = 'hidden sm:inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800 border border-emerald-200';
         btnL.classList.add('hidden');
         btnO.classList.remove('hidden');
         authM.classList.remove('hidden');
-        admM.classList.toggle('hidden', user.role !== 'admin');
+        admM.classList.toggle('hidden', !isAdmin);
         info.textContent = `${user.nama_lengkap} (${label})`;
       } else {
         badge.textContent = 'Mode: Umum (Publik)';
@@ -1155,17 +1169,28 @@
     function switchTab(tab) {
       const needAuth = ['warga', 'iuran', 'kain-kafan'];
       const needAdmin = ['pengaturan', 'users'];
+      const roleLower = String(window.AppState?.currentUser?.role || '').toLowerCase();
+
       if (needAuth.includes(tab) && !window.AppState.currentUser) return openLoginModal();
-      if (needAdmin.includes(tab) && window.AppState.currentUser?.role !== 'admin') return showToast('Hanya untuk Admin.', 'error');
+      if (needAdmin.includes(tab) && roleLower !== 'admin') return showToast('Hanya untuk Admin.', 'error');
 
       document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
       document.getElementById(`tab-${tab}`)?.classList.remove('hidden');
+
+      const meta = TAB_META[tab] || TAB_META.dashboard;
+      document.getElementById('pageTitle').textContent = meta.title;
+      document.getElementById('pageSubtitle').textContent = meta.sub;
+
       document.querySelectorAll('.nav-btn').forEach(b => {
         const active = b.dataset.tab === tab;
         b.className = active
-          ? 'nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-left bg-emerald-50 text-emerald-700 cursor-pointer'
-          : 'nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-left text-slate-600 hover:bg-slate-100 cursor-pointer';
+          ? 'nav-btn w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-lg text-sm font-medium text-left bg-emerald-50 text-emerald-700 border border-emerald-200 cursor-pointer'
+          : 'nav-btn w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-lg text-sm font-medium text-left text-slate-700 hover:bg-slate-100 cursor-pointer';
       });
+
+      if (window.AppState?.currentUser) {
+        AdminView.renderAll(window.AppState);
+      }
       toggleMobileSidebar(false);
     }
 
