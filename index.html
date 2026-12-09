@@ -6,6 +6,7 @@
   <title>Bansos & Kain Kafan RW 02 Desa Jatake - Kec. Pagedangan</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <style>
     body {
       font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
@@ -43,7 +44,7 @@
         <span id="roleBadge" class="hidden sm:inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-700 border border-slate-200">
           Mode: Umum (Publik)
         </span>
-        <button id="btnRefreshData" type="button" onclick="refreshCurrentView()" class="p-2 rounded-lg text-slate-600 hover:bg-slate-100 border border-slate-200 cursor-pointer" title="Sinkronkan Data">
+        <button id="btnRefreshData" type="button" onclick="refreshCurrentView({ force: true })" class="p-2 rounded-lg text-slate-600 hover:bg-slate-100 border border-slate-200 cursor-pointer" title="Sinkronkan Data">
           <svg id="refreshIcon" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
           </svg>
@@ -280,12 +281,40 @@
 
       <!-- TAB 2: MASTER DATA WARGA -->
       <section id="tab-warga" class="tab-panel hidden space-y-6">
+        <!-- Import / Download Template Excel -->
+        <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-2xs flex flex-wrap items-center justify-between gap-4">
+          <div class="space-y-1">
+            <h3 class="font-bold text-slate-900">Impor & Template Excel Data Warga</h3>
+            <p class="text-xs text-slate-500">Unduh template Excel (.xlsx), isi data warga (RT 01 – RT 07), lalu unggah file untuk menambah data sekaligus</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button type="button" onclick="downloadWargaExcelTemplate()" class="px-4 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 text-xs sm:text-sm font-medium cursor-pointer">
+              Download Template Excel
+            </button>
+            <label class="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-medium cursor-pointer">
+              <span id="btnUploadExcelLabel">Upload Excel (.xlsx / .csv)</span>
+              <input id="inputExcelWarga" type="file" accept=".xlsx,.xls,.csv" onchange="handleExcelWargaUpload(event)" class="hidden" />
+            </label>
+          </div>
+        </div>
+
         <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-2xs">
           <h3 class="font-bold text-slate-900 mb-4">Form Input / Edit Data Warga</h3>
           <form id="formWarga" onsubmit="submitWargaForm(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             <input type="hidden" id="wargaId" />
             <div><label class="block text-xs font-medium text-slate-600 mb-1">Nama Lengkap *</label><input id="wargaNama" type="text" required class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" /></div>
-            <div><label class="block text-xs font-medium text-slate-600 mb-1">Nomor RT *</label><select id="wargaRT" required class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm bg-white"><option value="RT 01">RT 01</option><option value="RT 02">RT 02</option><option value="RT 03">RT 03</option><option value="RT 04">RT 04</option></select></div>
+            <div>
+              <label class="block text-xs font-medium text-slate-600 mb-1">Nomor RT *</label>
+              <select id="wargaRT" required class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm bg-white">
+                <option value="RT 01">RT 01</option>
+                <option value="RT 02">RT 02</option>
+                <option value="RT 03">RT 03</option>
+                <option value="RT 04">RT 04</option>
+                <option value="RT 05">RT 05</option>
+                <option value="RT 06">RT 06</option>
+                <option value="RT 07">RT 07</option>
+              </select>
+            </div>
             <div><label class="block text-xs font-medium text-slate-600 mb-1">Alamat / Blok *</label><input id="wargaAlamat" type="text" required class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" /></div>
             <div><label class="block text-xs font-medium text-slate-600 mb-1">No. WhatsApp (628xxx)</label><input id="wargaWA" type="text" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" /></div>
             <div><label class="block text-xs font-medium text-slate-600 mb-1">NIK</label><input id="wargaNIK" type="text" maxlength="16" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" /></div>
@@ -298,6 +327,7 @@
             </div>
           </form>
         </div>
+
         <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-2xs">
           <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
             <h3 class="font-bold text-slate-900">Daftar Master Warga</h3>
@@ -396,7 +426,7 @@
       <!-- TAB 6: MANAJEMEN USER (ADMIN) -->
       <section id="tab-users" class="tab-panel hidden space-y-6">
         <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-2xs max-w-3xl">
-          <h3 class="font-bold text-slate-900 mb-4">Tambah / Edit Akun Pengurus & Kader RT</h3>
+          <h3 class="font-bold text-slate-900 mb-4">Tambah / Edit Akun Pengurus & Petugas</h3>
           <form id="formUser" onsubmit="submitUserForm(event)" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <input type="hidden" id="usrId" />
             <div><label class="block text-xs font-medium text-slate-600 mb-1">Nama Lengkap *</label><input id="usrNama" type="text" required class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" /></div>
@@ -413,8 +443,27 @@
                 </button>
               </div>
             </div>
-            <div><label class="block text-xs font-medium text-slate-600 mb-1">Role Akses</label><select id="usrRole" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm bg-white"><option value="petugas_rt">User (Petugas / Kader RT)</option><option value="admin">Admin</option></select></div>
-            <div><label class="block text-xs font-medium text-slate-600 mb-1">Wilayah RT</label><input id="usrRT" type="text" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" value="RT 01" /></div>
+            <div>
+              <label class="block text-xs font-medium text-slate-600 mb-1">Role Akses</label>
+              <select id="usrRole" onchange="toggleUserRTField()" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm bg-white">
+                <option value="petugas_rt">Petugas RT (Terbatas 1 RT)</option>
+                <option value="petugas_rw">Petugas RW (Seluruh RT RW 02)</option>
+                <option value="admin">Admin</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-slate-600 mb-1">Wilayah RT</label>
+              <select id="usrRT" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm bg-white">
+                <option value="ALL">ALL (Seluruh RW 02)</option>
+                <option value="RT 01">RT 01</option>
+                <option value="RT 02">RT 02</option>
+                <option value="RT 03">RT 03</option>
+                <option value="RT 04">RT 04</option>
+                <option value="RT 05">RT 05</option>
+                <option value="RT 06">RT 06</option>
+                <option value="RT 07">RT 07</option>
+              </select>
+            </div>
             <div><label class="block text-xs font-medium text-slate-600 mb-1">No. WhatsApp</label><input id="usrWA" type="text" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" /></div>
             <div class="sm:col-span-2 flex gap-2"><button type="submit" class="px-4 py-2 rounded-lg bg-emerald-600 text-white text-sm font-medium cursor-pointer">Simpan Akun</button><button type="button" onclick="resetUserForm()" class="px-4 py-2 rounded-lg bg-slate-100 text-slate-700 text-sm font-medium cursor-pointer">Reset</button></div>
           </form>
@@ -440,11 +489,11 @@
         <h3 class="text-lg font-bold text-slate-900">Masuk Panel Pengurus RW 02</h3>
         <button type="button" onclick="closeLoginModal()" class="text-slate-400 hover:text-slate-600 text-xl font-bold cursor-pointer">&times;</button>
       </div>
-      <p class="text-xs text-slate-500">Login Admin: <strong>admin</strong> / <strong>admin123</strong> • Kader RT 01: <strong>kader_rt01</strong> / <strong>rt01123</strong></p>
+      <p class="text-xs text-slate-500">Admin: <strong>admin</strong> / <strong>admin123</strong> • Petugas RW: <strong>petugas_rw</strong> / <strong>rw02123</strong> • Kader RT 01: <strong>kader_rt01</strong> / <strong>rt01123</strong></p>
       <form id="formLoginModal" onsubmit="submitLogin(event)" class="space-y-3">
         <div>
           <label class="block text-xs font-medium text-slate-600 mb-1">Username</label>
-          <input id="loginUsername" type="text" required class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" placeholder="admin atau kader_rt01" />
+          <input id="loginUsername" type="text" required class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" placeholder="admin, petugas_rw, atau kader_rt01" />
         </div>
         <div>
           <label class="block text-xs font-medium text-slate-600 mb-1">Password</label>
@@ -470,17 +519,17 @@
       GAS_WEB_APP_URL: 'GANTI_DENGAN_DEPLOYMENT_ID_ANDA',
       SESSION_STORAGE_KEY: 'bansos_rw02_session_v1',
       LOCAL_DB_KEY: 'bansos_rw02_local_db_v1',
-      DEFAULT_RT_LIST: ['RT 01', 'RT 02', 'RT 03', 'RT 04'],
+      DEFAULT_RT_LIST: ['RT 01', 'RT 02', 'RT 03', 'RT 04', 'RT 05', 'RT 06', 'RT 07'],
       BULAN_LIST: ['', 'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember']
     };
 
     const TAB_META = {
       dashboard: { title: 'Dashboard Transparansi RW 02', sub: 'Rekapitulasi pemasukan, kekurangan dana, stok kain kafan & status iuran warga' },
-      warga: { title: 'Master Data Warga', sub: 'Kelola data kepala keluarga/warga, status iuran, dan nomor WhatsApp RW 02' },
+      warga: { title: 'Master Data Warga', sub: 'Kelola data kepala keluarga/warga, status iuran, impor Excel & nomor WhatsApp RW 02' },
       iuran: { title: 'Iuran & Tagihan WA', sub: 'Catat pembayaran bulanan dan kirim bukti/pengingat WhatsApp via Fonnte' },
       'kain-kafan': { title: 'Stok Kain Kafan', sub: 'Catat stok masuk, pemakaian/pengeluaran, dan biaya pengadaan kain kafan' },
       pengaturan: { title: 'Pengaturan & Fonnte', sub: 'Atur nominal iuran wajib, tahun buku aktif, dan token API WhatsApp Fonnte' },
-      users: { title: 'Manajemen User', sub: 'Kelola akun Admin dan Petugas/Kader RT' }
+      users: { title: 'Manajemen User', sub: 'Kelola akun Admin, Petugas RW, dan Petugas/Kader RT' }
     };
 
     const EYE_OPEN_SVG = `
@@ -521,7 +570,8 @@
 
     function normalizeRT(rtVal) {
       const s = String(rtVal || '').trim().toUpperCase();
-      if (!s || s === 'ALL' || s === 'SEMUA') return s;
+      if (!s) return '';
+      if (s === 'ALL' || s === 'SEMUA' || s === 'RW 02') return s;
       const match = s.match(/(\d+)/);
       if (match) {
         return 'RT ' + String(parseInt(match[1], 10)).padStart(2, '0');
@@ -529,16 +579,40 @@
       return s;
     }
 
-    function isPetugasScopedToRT(user) {
+    function isAdminUser(user) {
+      return String(user?.role || '').toLowerCase() === 'admin';
+    }
+
+    function isPetugasRW(user) {
+      return String(user?.role || '').toLowerCase() === 'petugas_rw';
+    }
+
+    function hasAllRTAccess(user) {
       if (!user) return false;
-      const role = String(user.role || '').toLowerCase();
+      if (isAdminUser(user) || isPetugasRW(user)) return true;
       const rt = normalizeRT(user.wilayah_rt);
-      return role !== 'admin' && Boolean(rt) && rt !== 'ALL' && rt !== 'RW 02';
+      return !rt || rt === 'ALL' || rt === 'SEMUA' || rt === 'RW 02';
+    }
+
+    function isPetugasScopedToRT(user) {
+      if (!user || hasAllRTAccess(user)) return false;
+      return Boolean(normalizeRT(user.wilayah_rt));
     }
 
     function isWargaInUserRT(warga, user) {
-      if (!user || !isPetugasScopedToRT(user)) return true;
+      if (!user || hasAllRTAccess(user)) return true;
       return normalizeRT(warga.rt) === normalizeRT(user.wilayah_rt);
+    }
+
+    function toggleUserRTField() {
+      const roleVal = document.getElementById('usrRole')?.value;
+      const rtSel = document.getElementById('usrRT');
+      if (!rtSel) return;
+      if (roleVal === 'petugas_rw' || roleVal === 'admin') {
+        rtSel.value = 'ALL';
+      } else if (rtSel.value === 'ALL') {
+        rtSel.value = 'RT 01';
+      }
     }
 
     function getLocalDB() {
@@ -550,6 +624,7 @@
         settings: { nama_wilayah: 'RW 02 Desa Jatake, Kec. Pagedangan', nominal_iuran_wajib: 10000, tahun_aktif: 2026, fonnte_token: '', fonnte_auto_send: true },
         users: [
           { id: 'USR-ADMIN', username: 'admin', password: '123', nama_lengkap: 'Pengurus RW 02 Jatake', role: 'admin', wilayah_rt: 'ALL', no_wa: '6281200000001' },
+          { id: 'USR-RW02', username: 'petugas_rw', password: '123', nama_lengkap: 'Petugas RW 02', role: 'petugas_rw', wilayah_rt: 'ALL', no_wa: '6281200000003' },
           { id: 'USR-RT01', username: 'kader_rt01', password: '123', nama_lengkap: 'Kader RT 01 RW 02', role: 'petugas_rt', wilayah_rt: 'RT 01', no_wa: '6281200000002' }
         ],
         warga: [
@@ -697,7 +772,7 @@
       _localPost(action, payload, extra) {
         const db = getLocalDB();
         if (action === 'login') {
-          const u = db.users.find(x => x.username.toLowerCase() === String(payload.username).toLowerCase() && (x.password === payload.password || payload.password === 'admin123' || payload.password === 'rt01123'));
+          const u = db.users.find(x => x.username.toLowerCase() === String(payload.username).toLowerCase() && (x.password === payload.password || payload.password === 'admin123' || payload.password === 'rw02123' || payload.password === 'rt01123'));
           if (!u) throw new Error('Username atau password salah.');
           return { status: 'success', data: { token: 'LOCAL-TOKEN', user: { id: u.id, username: u.username, nama_lengkap: u.nama_lengkap, role: u.role, wilayah_rt: u.wilayah_rt, no_wa: u.no_wa } } };
         }
@@ -707,10 +782,22 @@
             const idx = db.warga.findIndex(w => w.id === normPayload.id);
             if (idx >= 0) db.warga[idx] = Object.assign({}, db.warga[idx], normPayload);
           } else {
-            db.warga.push(Object.assign({ id: 'WRG-' + Date.now() }, normPayload));
+            db.warga.push(Object.assign({ id: 'WRG-' + Date.now() + '-' + Math.floor(Math.random() * 1000) }, normPayload));
           }
           saveLocalDB(db);
           return { status: 'success', message: 'Data warga tersimpan.' };
+        }
+        if (action === 'bulk_save_warga') {
+          const items = Array.isArray(extra.warga_list) ? extra.warga_list : [];
+          items.forEach((item, i) => {
+            const normItem = Object.assign({}, item, {
+              id: 'WRG-' + Date.now() + '-' + i + '-' + Math.floor(Math.random() * 1000),
+              rt: normalizeRT(item.rt) || 'RT 01'
+            });
+            db.warga.push(normItem);
+          });
+          saveLocalDB(db);
+          return { status: 'success', message: `${items.length} data warga berhasil diimpor.` };
         }
         if (action === 'delete_warga') {
           db.warga = db.warga.filter(w => w.id !== extra.id);
@@ -738,7 +825,7 @@
           return { status: 'success', message: 'Pengaturan disimpan.' };
         }
         if (action === 'save_user') {
-          const normUser = Object.assign({}, payload, { wilayah_rt: normalizeRT(payload.wilayah_rt) || 'ALL' });
+          const normUser = Object.assign({}, payload, { wilayah_rt: (payload.role === 'petugas_rw' || payload.role === 'admin') ? 'ALL' : (normalizeRT(payload.wilayah_rt) || 'RT 01') });
           if (normUser.id) {
             const idx = db.users.findIndex(u => u.id === normUser.id);
             if (idx >= 0) db.users[idx] = Object.assign({}, db.users[idx], normUser);
@@ -771,7 +858,7 @@
           const barSig = JSON.stringify({ labels, terkumpulData, kurangData });
 
           if (this.barChart && this._lastBarSig === barSig) {
-            // Lewati rebuild chart jika data identik agar login/refresh lebih cepat
+            // Lewati jika tidak berubah
           } else if (this.barChart && this.barChart.data.labels.length === labels.length) {
             this.barChart.data.labels = labels;
             this.barChart.data.datasets[0].data = terkumpulData;
@@ -801,7 +888,7 @@
           const donutSig = JSON.stringify(donutData);
 
           if (this.doughnutChart && this._lastDonutSig === donutSig) {
-            // Lewati rebuild chart jika data identik
+            // Lewati jika tidak berubah
           } else if (this.doughnutChart) {
             this.doughnutChart.data.datasets[0].data = donutData;
             this.doughnutChart.update('none');
@@ -1078,22 +1165,16 @@
         const data = state.dashboardData || {};
         const user = state.currentUser;
         if (!user) return;
+
+        // Dropdown RT pada input data warga tidak dikunci (RT 01 - RT 07)
         const rtSel = document.getElementById('wargaRT');
         if (rtSel) {
-          if (isPetugasScopedToRT(user)) {
-            const normRT = normalizeRT(user.wilayah_rt);
-            if (!Array.from(rtSel.options).some(o => normalizeRT(o.value) === normRT)) {
-              const opt = document.createElement('option');
-              opt.value = normRT;
-              opt.textContent = normRT;
-              rtSel.appendChild(opt);
-            }
-            rtSel.value = normRT;
-            rtSel.disabled = true;
-          } else {
-            rtSel.disabled = false;
+          rtSel.disabled = false;
+          if (!rtSel.value) {
+            rtSel.value = isPetugasScopedToRT(user) ? (normalizeRT(user.wilayah_rt) || 'RT 01') : 'RT 01';
           }
         }
+
         document.getElementById('txTanggal').value = document.getElementById('txTanggal').value || new Date().toISOString().slice(0, 10);
         document.getElementById('kfTanggal').value = document.getElementById('kfTanggal').value || new Date().toISOString().slice(0, 10);
 
@@ -1102,7 +1183,7 @@
         this.renderMonitoringIuran(data.warga || [], data.transaksi || [], user);
         this.renderKainKafan(data.kainKafan || [], user);
 
-        if (String(user.role || '').toLowerCase() === 'admin') {
+        if (isAdminUser(user)) {
           const st = data.settings || {};
           document.getElementById('setWilayah').value = st.nama_wilayah || '';
           document.getElementById('setNominal').value = st.nominal_iuran_wajib || 10000;
@@ -1115,12 +1196,12 @@
       renderMasterWarga(list, user) {
         const tb = document.getElementById('tbodyMasterWarga');
         const countEl = document.getElementById('wargaCountInfo');
-        const isAdmin = String(user.role || '').toLowerCase() === 'admin';
-        const vis = list.filter(w => isAdmin || isWargaInUserRT(w, user));
+        const canEditAll = hasAllRTAccess(user);
+        const vis = list.filter(w => canEditAll || isWargaInUserRT(w, user));
         if (countEl) {
-          countEl.textContent = isPetugasScopedToRT(user)
-            ? `${vis.length} warga (${normalizeRT(user.wilayah_rt)})`
-            : `${vis.length} warga`;
+          countEl.textContent = canEditAll
+            ? `${vis.length} warga (Seluruh RW 02)`
+            : `${vis.length} warga (${normalizeRT(user.wilayah_rt)})`;
         }
         tb.innerHTML = vis.length ? vis.map(w => `
           <tr class="hover:bg-slate-50">
@@ -1130,30 +1211,29 @@
             <td class="py-3 px-3 text-center text-xs">${escapeHtml(w.status_warga)}</td>
             <td class="py-3 px-3 text-center text-xs">${w.wajib_iuran ? 'Wajib' : 'Bebas'}</td>
             <td class="py-3 px-3 text-right space-x-2">
-              ${isAdmin
-                ? `<button type="button" onclick="editWarga('${escapeHtml(w.id)}')" class="text-xs text-emerald-700 hover:underline cursor-pointer">Edit</button><button type="button" onclick="deleteWarga('${escapeHtml(w.id)}')" class="text-xs text-rose-600 hover:underline cursor-pointer">Hapus</button>`
-                : `<span class="text-xs text-slate-400">Terkunci</span>`}
+              <button type="button" onclick="editWarga('${escapeHtml(w.id)}')" class="text-xs text-emerald-700 hover:underline cursor-pointer">Edit</button>
+              ${isAdminUser(user) ? `<button type="button" onclick="deleteWarga('${escapeHtml(w.id)}')" class="text-xs text-rose-600 hover:underline cursor-pointer">Hapus</button>` : ''}
             </td>
           </tr>
         `).join('') : `<tr><td colspan="6" class="py-6 text-center text-slate-400">Belum ada data warga.</td></tr>`;
       },
       populateWargaSelect(list, user) {
         const sel = document.getElementById('txWargaId');
-        const isAdmin = String(user.role || '').toLowerCase() === 'admin';
-        const elig = list.filter(w => String(w.status_warga || 'Aktif').toLowerCase() === 'aktif' && (isAdmin || isWargaInUserRT(w, user)));
+        const canAll = hasAllRTAccess(user);
+        const elig = list.filter(w => String(w.status_warga || 'Aktif').toLowerCase() === 'aktif' && (canAll || isWargaInUserRT(w, user)));
         sel.innerHTML = `<option value="">-- Pilih Warga --</option>` + elig.map(w => `<option value="${escapeHtml(w.id)}">${escapeHtml(w.nama_lengkap)} (${escapeHtml(w.rt)})</option>`).join('');
       },
       renderMonitoringIuran(warga, txList, user) {
         const tb = document.getElementById('tbodyMonitoringIuran');
         const rtF = document.getElementById('iuranFilterRT')?.value || 'ALL';
         const bayarF = document.getElementById('iuranFilterBayar')?.value || 'BELUM';
-        const isAdmin = String(user.role || '').toLowerCase() === 'admin';
+        const canAll = hasAllRTAccess(user);
         const txMap = {};
         (txList || []).forEach(t => { txMap[t.warga_id] = t; });
 
         const rows = warga.filter(w => {
           if (String(w.status_warga || 'Aktif').toLowerCase() !== 'aktif' || !w.wajib_iuran) return false;
-          if (!isAdmin && !isWargaInUserRT(w, user)) return false;
+          if (!canAll && !isWargaInUserRT(w, user)) return false;
           if (rtF !== 'ALL' && normalizeRT(w.rt) !== normalizeRT(rtF)) return false;
           if (bayarF === 'SUDAH' && !w.sudah_bayar_bulan_ini) return false;
           if (bayarF === 'BELUM' && w.sudah_bayar_bulan_ini) return false;
@@ -1170,7 +1250,7 @@
       },
       renderKainKafan(list, user) {
         const tb = document.getElementById('tbodyKainKafan');
-        const isAdmin = String(user.role || '').toLowerCase() === 'admin';
+        const isAdmin = isAdminUser(user);
         tb.innerHTML = list.length ? list.map(k => `
           <tr class="hover:bg-slate-50">
             <td class="py-3 px-3 text-xs font-mono">${escapeHtml(k.tanggal)}</td>
@@ -1233,9 +1313,12 @@
       const info = document.getElementById('activeUserInfo');
 
       if (user) {
-        const isAdmin = String(user.role || '').toLowerCase() === 'admin';
+        const isAdmin = isAdminUser(user);
+        const isRW = isPetugasRW(user);
         const rtLabel = normalizeRT(user.wilayah_rt) || 'RT';
-        const label = isAdmin ? 'Mode: Admin RW 02' : `Mode: Petugas (${rtLabel})`;
+        const label = isAdmin
+          ? 'Mode: Admin RW 02'
+          : (isRW ? 'Mode: Petugas RW (Semua RT)' : `Mode: Petugas (${rtLabel})`);
         badge.textContent = label;
         badge.className = 'hidden sm:inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800 border border-emerald-200';
         btnL.classList.add('hidden');
@@ -1299,10 +1382,10 @@
     function switchTab(tab) {
       const needAuth = ['warga', 'iuran', 'kain-kafan'];
       const needAdmin = ['pengaturan', 'users'];
-      const roleLower = String(window.AppState?.currentUser?.role || '').toLowerCase();
+      const isAdmin = isAdminUser(window.AppState?.currentUser);
 
       if (needAuth.includes(tab) && !window.AppState.currentUser) return openLoginModal();
-      if (needAdmin.includes(tab) && roleLower !== 'admin') return showToast('Hanya untuk Admin.', 'error');
+      if (needAdmin.includes(tab) && !isAdmin) return showToast('Hanya untuk Admin.', 'error');
 
       document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
       document.getElementById(`tab-${tab}`)?.classList.remove('hidden');
@@ -1349,7 +1432,6 @@
         window.AppState.currentUser = res.data.user;
         localStorage.setItem(APP_CONFIG.SESSION_STORAGE_KEY, JSON.stringify(res.data));
 
-        // Update UI instan tanpa menunggu fetch kedua selesai
         applyAuthUI(res.data.user);
         closeLoginModal();
         document.getElementById('loginPassword').value = '';
@@ -1420,8 +1502,119 @@
     function resetWargaForm() {
       document.getElementById('formWarga').reset();
       document.getElementById('wargaId').value = '';
-      if (isPetugasScopedToRT(window.AppState.currentUser)) {
-        document.getElementById('wargaRT').value = normalizeRT(window.AppState.currentUser.wilayah_rt);
+      document.getElementById('wargaRT').disabled = false;
+      document.getElementById('wargaRT').value = 'RT 01';
+    }
+
+    function downloadWargaExcelTemplate() {
+      if (typeof XLSX === 'undefined') {
+        return showToast('Pustaka Excel (XLSX) belum termuat.', 'error');
+      }
+      const sampleRows = [
+        {
+          nama_lengkap: 'Budi Santoso',
+          rt: 'RT 01',
+          alamat_blok: 'Blok A3 No. 12',
+          no_wa: '6281280001104',
+          nik: '3603120501890004',
+          no_kk: '3603120501890000',
+          status_warga: 'Aktif',
+          wajib_iuran: 'Ya'
+        },
+        {
+          nama_lengkap: 'Dewi Lestari',
+          rt: 'RT 05',
+          alamat_blok: 'Blok C2 No. 7',
+          no_wa: '6281280001105',
+          nik: '3603120602910005',
+          no_kk: '3603120602910000',
+          status_warga: 'Aktif',
+          wajib_iuran: 'Tidak'
+        }
+      ];
+      const ws = XLSX.utils.json_to_sheet(sampleRows);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, 'Template_Warga');
+      XLSX.writeFile(wb, 'Template_Data_Warga_RW02.xlsx');
+      showToast('Template Excel berhasil diunduh.', 'success');
+    }
+
+    function parseExcelBoolean(val) {
+      if (typeof val === 'boolean') return val;
+      const s = String(val ?? '').trim().toLowerCase();
+      if (['false', '0', 'tidak', 'no', 'bebas', 'dhuafa'].includes(s)) return false;
+      return true;
+    }
+
+    function parseExcelStatus(val) {
+      const s = String(val ?? '').trim().toLowerCase();
+      if (s.includes('pindah')) return 'Pindah';
+      if (s.includes('meninggal') || s.includes('wafat')) return 'Meninggal';
+      return 'Aktif';
+    }
+
+    async function handleExcelWargaUpload(event) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      if (typeof XLSX === 'undefined') {
+        event.target.value = '';
+        return showToast('Pustaka Excel (XLSX) belum termuat.', 'error');
+      }
+
+      const labelEl = document.getElementById('btnUploadExcelLabel');
+      const prevText = labelEl?.textContent || 'Upload Excel (.xlsx / .csv)';
+      if (labelEl) labelEl.textContent = 'Membaca file...';
+
+      try {
+        const buffer = await file.arrayBuffer();
+        const wb = XLSX.read(buffer, { type: 'array' });
+        const firstSheet = wb.Sheets[wb.SheetNames[0]];
+        const rawRows = XLSX.utils.sheet_to_json(firstSheet, { defval: '' });
+
+        const mapped = [];
+        for (const r of rawRows) {
+          const nama = String(r.nama_lengkap || r.nama || r['Nama Lengkap'] || r['Nama'] || '').trim();
+          if (!nama) continue;
+          const rtRaw = r.rt || r.nomor_rt || r['RT'] || r['Nomor RT'] || 'RT 01';
+          const alamat = String(r.alamat_blok || r.alamat || r.blok || r['Alamat / Blok'] || r['Alamat'] || '-').trim();
+          const wa = String(r.no_wa || r.wa || r.no_hp || r['No. WhatsApp'] || r['No. WA'] || '').replace(/\D/g, '');
+          const nik = String(r.nik || r['NIK'] || '').replace(/\D/g, '').slice(0, 16);
+          const kk = String(r.no_kk || r.kk || r['Nomor KK'] || r['No. KK'] || '').replace(/\D/g, '').slice(0, 16);
+          const statusWarga = parseExcelStatus(r.status_warga || r.status || r['Status Warga'] || r['Status']);
+          const wajibIuran = parseExcelBoolean(r.wajib_iuran ?? r.iuran ?? r['Kewajiban Iuran'] ?? r['Iuran']);
+
+          mapped.push({
+            nama_lengkap: nama,
+            rt: normalizeRT(rtRaw) || 'RT 01',
+            alamat_blok: alamat,
+            no_wa: wa.startsWith('0') ? '62' + wa.slice(1) : wa,
+            nik,
+            no_kk: kk,
+            status_warga: statusWarga,
+            wajib_iuran: wajibIuran
+          });
+        }
+
+        if (!mapped.length) {
+          throw new Error('Tidak ada baris data warga valid pada file Excel.');
+        }
+
+        if (isGasConfigured()) {
+          for (const item of mapped) {
+            await BansosAPI.post('save_warga', item, window.AppState.token);
+          }
+          showToast(`${mapped.length} data warga berhasil diunggah ke server.`, 'success');
+        } else {
+          const res = await BansosAPI.post('bulk_save_warga', {}, window.AppState.token, { warga_list: mapped });
+          showToast(res.message, 'success');
+        }
+
+        await refreshCurrentView({ force: true });
+      } catch (err) {
+        showToast(err.message || 'Gagal memproses file Excel.', 'error');
+      } finally {
+        event.target.value = '';
+        if (labelEl) labelEl.textContent = prevText;
       }
     }
 
@@ -1518,13 +1711,18 @@
     async function submitUserForm(e) {
       e.preventDefault();
       try {
+        const roleVal = document.getElementById('usrRole').value;
+        const rtVal = (roleVal === 'petugas_rw' || roleVal === 'admin')
+          ? 'ALL'
+          : (normalizeRT(document.getElementById('usrRT').value) || 'RT 01');
+
         const res = await BansosAPI.post('save_user', {
           id: document.getElementById('usrId').value || undefined,
           nama_lengkap: document.getElementById('usrNama').value.trim(),
           username: document.getElementById('usrUsername').value.trim(),
           password: document.getElementById('usrPassword').value,
-          role: document.getElementById('usrRole').value,
-          wilayah_rt: normalizeRT(document.getElementById('usrRT').value) || 'ALL',
+          role: roleVal,
+          wilayah_rt: rtVal,
           no_wa: document.getElementById('usrWA').value.trim()
         }, window.AppState.token);
         showToast(res.message, 'success');
@@ -1541,17 +1739,20 @@
       document.getElementById('usrUsername').value = u.username || '';
       document.getElementById('usrPassword').value = '';
       document.getElementById('usrRole').value = u.role || 'petugas_rt';
-      document.getElementById('usrRT').value = normalizeRT(u.wilayah_rt) || 'RT 01';
+      document.getElementById('usrRT').value = normalizeRT(u.wilayah_rt) || 'ALL';
       document.getElementById('usrWA').value = u.no_wa || '';
+      toggleUserRTField();
     }
 
     function resetUserForm() {
       document.getElementById('formUser').reset();
       document.getElementById('usrId').value = '';
+      document.getElementById('usrRT').value = 'RT 01';
       const pwd = document.getElementById('usrPassword');
       const eye = document.getElementById('eyeUsrPwd');
       if (pwd) pwd.type = 'password';
       if (eye) eye.innerHTML = EYE_OPEN_SVG;
+      toggleUserRTField();
     }
 
     async function deleteUser(id) {
@@ -1576,6 +1777,7 @@
     document.addEventListener('DOMContentLoaded', () => {
       document.getElementById('filterBulan').value = String(window.AppState.selectedBulan);
       document.getElementById('filterTahun').value = String(window.AppState.selectedTahun);
+      toggleUserRTField();
       try {
         const saved = JSON.parse(localStorage.getItem(APP_CONFIG.SESSION_STORAGE_KEY) || 'null');
         if (saved?.token && saved?.user) {
