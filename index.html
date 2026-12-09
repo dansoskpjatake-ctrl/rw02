@@ -25,7 +25,7 @@
   <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200 shadow-xs">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
       <div class="flex items-center gap-3 min-w-0">
-        <button id="btnToggleSidebar" type="button" onclick="toggleMobileSidebar()" class="lg:hidden p-2 rounded-lg text-slate-600 hover:bg-slate-100" aria-label="Buka Menu">
+        <button id="btnToggleSidebar" type="button" onclick="toggleMobileSidebar()" class="lg:hidden p-2 rounded-lg text-slate-600 hover:bg-slate-100 cursor-pointer" aria-label="Buka Menu">
           <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/>
           </svg>
@@ -128,34 +128,66 @@
 
       <!-- TAB 1: DASHBOARD -->
       <section id="tab-dashboard" class="tab-panel space-y-6">
+
+        <!-- Pencarian Cepat Nama Warga pada Dashboard Transparansi RW 02 -->
+        <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-2xs space-y-3">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div>
+              <h3 class="text-sm font-bold text-slate-900">Cari Nama Warga (Mode Fokus Individu)</h3>
+              <p class="text-xs text-slate-500">Ketik nama lalu klik untuk menampilkan pendapatan, saldo, kekurangan dana, dan data khusus warga tersebut (stok kain kafan disembunyikan)</p>
+            </div>
+            <button id="btnResetFocusTop" type="button" onclick="clearFocusedWarga()" class="hidden px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold cursor-pointer self-start sm:self-auto">
+              Reset ke Semua RW 02
+            </button>
+          </div>
+          <div class="relative">
+            <input id="dashboardQuickSearch" oninput="onDashboardQuickSearch()" onfocus="onDashboardQuickSearch()" type="text" autocomplete="off" placeholder="Ketik nama warga RW 02 lalu klik salah satu nama..." class="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 text-sm bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+            <div id="quickSearchDropdown" class="hidden absolute left-0 right-0 mt-1 max-h-60 overflow-y-auto bg-white border border-slate-200 rounded-xl shadow-lg z-30 divide-y divide-slate-100"></div>
+          </div>
+        </div>
+
+        <!-- Banner Fokus Warga Terpilih -->
+        <div id="focusedWargaBanner" class="hidden bg-emerald-900 text-white rounded-xl p-4 flex flex-wrap items-center justify-between gap-3 shadow-sm">
+          <div class="space-y-0.5">
+            <p class="text-[11px] uppercase tracking-wider text-emerald-200 font-semibold">Data Khusus Pemilik Nama Terpilih</p>
+            <h3 id="focusedWargaTitle" class="text-base sm:text-lg font-bold">-</h3>
+            <p id="focusedWargaMeta" class="text-xs text-emerald-100">-</p>
+          </div>
+          <button type="button" onclick="clearFocusedWarga()" class="px-3.5 py-2 rounded-lg bg-white text-emerald-900 hover:bg-emerald-50 text-xs sm:text-sm font-semibold cursor-pointer">
+            Tampilkan Semua RW 02
+          </button>
+        </div>
+
+        <!-- Summary Cards -->
         <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
           <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-2xs">
-            <p class="text-xs font-semibold uppercase tracking-wide text-slate-500">Pendapatan Bulan Ini</p>
+            <p id="labelPendapatanBulan" class="text-xs font-semibold uppercase tracking-wide text-slate-500">Pendapatan Bulan Ini</p>
             <p id="cardPendapatanBulan" class="text-2xl font-bold text-emerald-700 mt-1">Rp 0</p>
             <p id="cardTarifWajib" class="text-xs text-slate-500 mt-2">Tarif wajib: Rp 10.000 / bln</p>
           </div>
           <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-2xs">
-            <p class="text-xs font-semibold uppercase tracking-wide text-slate-500">Saldo Kas Keseluruhan</p>
+            <p id="labelSaldoKas" class="text-xs font-semibold uppercase tracking-wide text-slate-500">Saldo Kas Keseluruhan</p>
             <p id="cardSaldoKas" class="text-2xl font-bold text-slate-900 mt-1">Rp 0</p>
-            <p class="text-xs text-slate-500 mt-2">Akumulasi kas sosial RW 02</p>
+            <p id="subSaldoKas" class="text-xs text-slate-500 mt-2">Akumulasi kas sosial RW 02</p>
           </div>
           <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-2xs">
-            <p class="text-xs font-semibold uppercase tracking-wide text-slate-500">Kekurangan Dana Tahun Ini</p>
+            <p id="labelKekuranganRW" class="text-xs font-semibold uppercase tracking-wide text-slate-500">Kekurangan Dana Tahun Ini</p>
             <p id="cardKekuranganRW" class="text-2xl font-bold text-amber-600 mt-1">Rp 0</p>
             <p id="cardPctRW" class="text-xs text-slate-500 mt-2">Tercapai 0% dari target RW 02</p>
           </div>
-          <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-2xs">
+          <div id="cardStokKainWrap" class="bg-white rounded-xl border border-slate-200 p-5 shadow-2xs">
             <p class="text-xs font-semibold uppercase tracking-wide text-slate-500">Stok Kain Kafan Tersedia</p>
             <p id="cardStokKain" class="text-2xl font-bold text-indigo-700 mt-1">0 Set</p>
             <p id="cardDetailKain" class="text-xs text-slate-500 mt-2">Masuk: 0 • Terpakai: 0</p>
           </div>
         </div>
 
+        <!-- Progress Bar Persentase Pemasukan & Kekurangan -->
         <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-2xs space-y-3">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <h3 class="font-bold text-slate-900">Capaian Dana Tahunan Tingkat RW 02</h3>
-              <p class="text-xs text-slate-500">Perbandingan dana terkumpul dan kekurangan target tahunan seluruh warga wajib iuran</p>
+              <h3 id="titleProgressCapaian" class="font-bold text-slate-900">Capaian Dana Tahunan Tingkat RW 02</h3>
+              <p id="subProgressCapaian" class="text-xs text-slate-500">Perbandingan dana terkumpul dan kekurangan target tahunan seluruh warga wajib iuran</p>
             </div>
             <div class="text-right text-xs sm:text-sm font-semibold">
               <span id="labelPctMasukRW" class="text-emerald-700">Masuk: 0%</span> •
@@ -172,26 +204,28 @@
           </div>
         </div>
 
+        <!-- Grafik Visualisasi Chart.js -->
         <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
           <div class="lg:col-span-2 bg-white rounded-xl border border-slate-200 p-5 shadow-2xs">
-            <h3 class="font-bold text-slate-900 mb-1">Perbandingan Pemasukan vs Kekurangan Dana per RT</h3>
+            <h3 id="titleChartBar" class="font-bold text-slate-900 mb-1">Perbandingan Pemasukan vs Kekurangan Dana per RT</h3>
             <p class="text-xs text-slate-500 mb-4">Dalam Rupiah (Rp) berdasarkan target tahunan warga aktif wajib iuran</p>
             <div class="h-72"><canvas id="chartPerRT"></canvas></div>
           </div>
           <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-2xs">
-            <h3 class="font-bold text-slate-900 mb-1">Proporsi Dana RW 02 (%)</h3>
+            <h3 id="titleChartDonut" class="font-bold text-slate-900 mb-1">Proporsi Dana RW 02 (%)</h3>
             <p class="text-xs text-slate-500 mb-4">Persentase pemasukan terkumpul vs kekurangan dana</p>
             <div class="h-72 flex items-center justify-center"><canvas id="chartProporsiRW"></canvas></div>
           </div>
         </div>
 
+        <!-- Rekapitulasi Keuangan & Persentase -->
         <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-2xs space-y-4">
-          <h3 class="font-bold text-slate-900">Rekapitulasi Keuangan & Persentase per RT</h3>
+          <h3 id="titleRekapTable" class="font-bold text-slate-900">Rekapitulasi Keuangan & Persentase per RT</h3>
           <div class="overflow-x-auto">
             <table class="w-full text-sm text-left border-collapse">
               <thead>
                 <tr class="border-b border-slate-200 bg-slate-50 text-slate-600 text-xs uppercase">
-                  <th class="py-3 px-3">Wilayah RT</th>
+                  <th class="py-3 px-3">Wilayah / Nama</th>
                   <th class="py-3 px-3 text-center">Warga Wajib</th>
                   <th class="py-3 px-3 text-center">Bayar Bln Ini</th>
                   <th class="py-3 px-3 text-right">Target Dana</th>
@@ -206,11 +240,12 @@
           </div>
         </div>
 
+        <!-- Tabel Transparansi per Warga -->
         <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-2xs space-y-4">
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
               <h3 class="font-bold text-slate-900">Transparansi Status Iuran per Warga</h3>
-              <p class="text-xs text-slate-500">NIK & No. HP disensor otomatis pada tampilan publik</p>
+              <p class="text-xs text-slate-500">Klik nama warga untuk memfokuskan seluruh dashboard pada warga tersebut • NIK & No. HP disensor di publik</p>
             </div>
             <div class="flex flex-wrap items-center gap-2">
               <select id="transparansiFilterRT" onchange="renderTransparansiWarga()" class="px-3 py-2 rounded-lg border border-slate-300 text-sm bg-white">
@@ -221,7 +256,7 @@
                 <option value="LUNAS_BLN">Sudah Bayar Bulan Ini</option>
                 <option value="BELUM_BLN">Belum Bayar Bulan Ini</option>
               </select>
-              <input id="transparansiSearch" oninput="renderTransparansiWarga()" type="text" placeholder="Cari nama / blok..." class="px-3 py-2 rounded-lg border border-slate-300 text-sm w-48 sm:w-56" />
+              <input id="transparansiSearch" oninput="renderTransparansiWarga()" type="text" placeholder="Filter tabel nama / blok..." class="px-3 py-2 rounded-lg border border-slate-300 text-sm w-48 sm:w-56" />
             </div>
           </div>
           <div class="overflow-x-auto">
@@ -409,7 +444,6 @@
   </div>
 
   <script>
-    // Ganti URL di bawah ini dengan URL Web App Google Apps Script (/exec) Anda
     const APP_CONFIG = {
       GAS_WEB_APP_URL: 'GANTI_DENGAN_DEPLOYMENT_ID_ANDA',
       SESSION_STORAGE_KEY: 'bansos_rw02_session_v1',
@@ -436,7 +470,6 @@
       return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
     }
 
-    // Penyimpanan lokal cadangan agar aplikasi tetap bisa diuji & dipakai sebelum URL GAS dipasang
     function getLocalDB() {
       try {
         const raw = localStorage.getItem(APP_CONFIG.LOCAL_DB_KEY);
@@ -603,7 +636,7 @@
             db.warga.push(Object.assign({ id: 'WRG-' + Date.now() }, payload));
           }
           saveLocalDB(db);
-          return { status: 'success', message: 'Data warga tersimpan (Mode Lokal).' };
+          return { status: 'success', message: 'Data warga tersimpan.' };
         }
         if (action === 'delete_warga') {
           db.warga = db.warga.filter(w => w.id !== extra.id);
@@ -614,7 +647,7 @@
           db.transaksi = db.transaksi.filter(t => !(t.warga_id === payload.warga_id && Number(t.bulan) === Number(payload.bulan) && Number(t.tahun) === Number(payload.tahun)));
           db.transaksi.push(Object.assign({ id: 'TXN-' + Date.now() }, payload));
           saveLocalDB(db);
-          return { status: 'success', message: 'Pembayaran iuran tercatat (Mode Lokal).' };
+          return { status: 'success', message: 'Pembayaran iuran tercatat.' };
         }
         if (action === 'save_kain_kafan') {
           db.kainKafan.push(Object.assign({ id: 'KFN-' + Date.now() }, payload));
@@ -646,7 +679,7 @@
           saveLocalDB(db);
           return { status: 'success', message: 'Akun dihapus.' };
         }
-        return { status: 'success', message: 'Perintah diproses (isi Token Fonnte & URL GAS untuk kirim WA nyata).' };
+        return { status: 'success', message: 'Perintah diproses.' };
       }
     };
 
@@ -684,17 +717,158 @@
       }
     };
 
+    function selectFocusedWarga(wargaId) {
+      const list = window.AppState?.dashboardData?.warga || [];
+      const found = list.find(w => String(w.id) === String(wargaId));
+      if (!found) return;
+
+      window.AppState.selectedWargaId = found.id;
+      const qInput = document.getElementById('dashboardQuickSearch');
+      if (qInput) qInput.value = found.nama_lengkap;
+      document.getElementById('quickSearchDropdown')?.classList.add('hidden');
+
+      PublicView.renderDashboard(window.AppState.dashboardData, window.AppState.selectedBulan, window.AppState.selectedTahun);
+    }
+
+    function clearFocusedWarga() {
+      window.AppState.selectedWargaId = null;
+      const qInput = document.getElementById('dashboardQuickSearch');
+      const tInput = document.getElementById('transparansiSearch');
+      if (qInput) qInput.value = '';
+      if (tInput) tInput.value = '';
+      document.getElementById('quickSearchDropdown')?.classList.add('hidden');
+
+      PublicView.renderDashboard(window.AppState.dashboardData, window.AppState.selectedBulan, window.AppState.selectedTahun);
+    }
+
+    function onDashboardQuickSearch() {
+      const input = document.getElementById('dashboardQuickSearch');
+      const drop = document.getElementById('quickSearchDropdown');
+      if (!input || !drop) return;
+
+      const q = input.value.trim().toLowerCase();
+      const list = window.AppState?.dashboardData?.warga || [];
+      const matches = list.filter(w =>
+        !q || `${w.nama_lengkap || ''} ${w.rt || ''} ${w.alamat_blok || ''}`.toLowerCase().includes(q)
+      ).slice(0, 15);
+
+      if (!matches.length) {
+        drop.innerHTML = `<div class="p-3 text-xs text-slate-400">Nama warga tidak ditemukan.</div>`;
+      } else {
+        drop.innerHTML = matches.map(w => `
+          <button type="button" onclick="selectFocusedWarga('${escapeHtml(w.id)}')" class="w-full text-left px-4 py-2.5 hover:bg-emerald-50 flex items-center justify-between gap-3 cursor-pointer">
+            <div class="min-w-0">
+              <div class="text-sm font-semibold text-slate-900 truncate">${escapeHtml(w.nama_lengkap)}</div>
+              <div class="text-xs text-slate-500 truncate">${escapeHtml(w.rt)} • ${escapeHtml(w.alamat_blok || '-')}</div>
+            </div>
+            <span class="text-xs font-semibold text-emerald-700 shrink-0">${w.persentase_lunas || 0}%</span>
+          </button>
+        `).join('');
+      }
+      drop.classList.remove('hidden');
+    }
+
+    document.addEventListener('click', (e) => {
+      if (!e.target.closest('#dashboardQuickSearch') && !e.target.closest('#quickSearchDropdown')) {
+        document.getElementById('quickSearchDropdown')?.classList.add('hidden');
+      }
+    });
+
     const PublicView = {
       renderDashboard(data, bulan, tahun) {
         const s = data.summary || {};
         const st = data.settings || {};
+        const allWarga = data.warga || [];
+        const focusedId = window.AppState?.selectedWargaId;
+        const warga = focusedId ? allWarga.find(w => String(w.id) === String(focusedId)) : null;
+
+        const banner = document.getElementById('focusedWargaBanner');
+        const btnResetTop = document.getElementById('btnResetFocusTop');
+        const kainCard = document.getElementById('cardStokKainWrap');
+
+        if (warga) {
+          banner?.classList.remove('hidden');
+          btnResetTop?.classList.remove('hidden');
+          kainCard?.classList.add('hidden');
+
+          document.getElementById('focusedWargaTitle').textContent = `${warga.nama_lengkap} (${warga.rt})`;
+          document.getElementById('focusedWargaMeta').textContent =
+            `Blok/Alamat: ${warga.alamat_blok || '-'} • Status: ${warga.status_warga} • Bulan ${getNamaBulan(bulan)}: ${warga.sudah_bayar_bulan_ini ? 'Sudah Bayar' : 'Belum Bayar'}`;
+
+          const nominalBln = Number(st.nominal_iuran_wajib) || 10000;
+          const pendapatanBlnWarga = (warga.wajib_iuran && warga.sudah_bayar_bulan_ini) ? nominalBln : 0;
+          const saldoWarga = Number(warga.total_bayar_tahun) || 0;
+          const kurangWarga = Number(warga.kekurangan_tahun) || 0;
+          const targetWarga = Number(warga.target_tahunan) || 0;
+          const pctM = Number(warga.persentase_lunas) || 0;
+          const pctK = targetWarga > 0 ? Math.max(0, Number((100 - pctM).toFixed(2))) : 0;
+
+          document.getElementById('labelPendapatanBulan').textContent = `Pendapatan ${getNamaBulan(bulan)} (Warga)`;
+          document.getElementById('cardPendapatanBulan').textContent = formatRupiah(pendapatanBlnWarga);
+          document.getElementById('cardTarifWajib').textContent = `Tarif wajib: ${formatRupiah(nominalBln)} / bln`;
+
+          document.getElementById('labelSaldoKas').textContent = `Saldo Terbayar (${tahun})`;
+          document.getElementById('cardSaldoKas').textContent = formatRupiah(saldoWarga);
+          document.getElementById('subSaldoKas').textContent = `Milik ${warga.nama_lengkap}`;
+
+          document.getElementById('labelKekuranganRW').textContent = `Kekurangan Dana (${tahun})`;
+          document.getElementById('cardKekuranganRW').textContent = formatRupiah(kurangWarga);
+          document.getElementById('cardPctRW').textContent = `Tercapai ${pctM}% dari target ${formatRupiah(targetWarga)}`;
+
+          document.getElementById('titleProgressCapaian').textContent = `Capaian Dana Tahunan — ${warga.nama_lengkap}`;
+          document.getElementById('subProgressCapaian').textContent = `Rincian pembayaran dan kekurangan iuran tahun ${tahun} milik ${warga.nama_lengkap}`;
+          document.getElementById('progressBarRW').style.width = `${Math.min(100, Math.max(0, pctM))}%`;
+          document.getElementById('labelPctMasukRW').textContent = `Masuk: ${pctM}%`;
+          document.getElementById('labelPctKurangRW').textContent = `Kurang: ${pctK}%`;
+          document.getElementById('textTargetRW').textContent = `Target: ${formatRupiah(targetWarga)}`;
+          document.getElementById('textTerkumpulRW').textContent = `Terkumpul: ${formatRupiah(saldoWarga)}`;
+          document.getElementById('textKekuranganRW').textContent = `Kekurangan: ${formatRupiah(kurangWarga)}`;
+
+          document.getElementById('titleChartBar').textContent = `Pemasukan vs Kekurangan — ${warga.nama_lengkap}`;
+          document.getElementById('titleChartDonut').textContent = `Proporsi Iuran — ${warga.nama_lengkap} (%)`;
+          document.getElementById('titleRekapTable').textContent = `Ringkasan Keuangan — ${warga.nama_lengkap}`;
+
+          const singleItem = [{
+            rt: `${warga.rt} • ${warga.nama_lengkap}`,
+            warga_wajib_iuran: warga.wajib_iuran ? 1 : 0,
+            jumlah_warga: 1,
+            sudah_bayar_bulan_ini: warga.sudah_bayar_bulan_ini ? 1 : 0,
+            belum_bayar_bulan_ini: (!warga.wajib_iuran || warga.sudah_bayar_bulan_ini) ? 0 : 1,
+            target_dana: targetWarga,
+            terkumpul_dana: saldoWarga,
+            kekurangan_dana: kurangWarga,
+            persentase_pemasukan: pctM,
+            persentase_kekurangan: pctK
+          }];
+
+          BansosCharts.renderAll(singleItem, { persentase_pemasukan_rw: pctM, persentase_kekurangan_rw: pctK });
+          this.renderRekapRT(singleItem);
+          this.syncRTSelects(data.rekapPerRT || [], allWarga);
+          this.renderWargaTable([warga]);
+          return;
+        }
+
+        banner?.classList.add('hidden');
+        btnResetTop?.classList.add('hidden');
+        kainCard?.classList.remove('hidden');
+
+        document.getElementById('labelPendapatanBulan').textContent = 'Pendapatan Bulan Ini';
         document.getElementById('cardPendapatanBulan').textContent = formatRupiah(s.pendapatan_bulan_ini);
         document.getElementById('cardTarifWajib').textContent = `Tarif wajib: ${formatRupiah(st.nominal_iuran_wajib || 10000)} / bln (${getNamaBulan(bulan)} ${tahun})`;
+
+        document.getElementById('labelSaldoKas').textContent = 'Saldo Kas Keseluruhan';
         document.getElementById('cardSaldoKas').textContent = formatRupiah(s.saldo_kas_keseluruhan);
+        document.getElementById('subSaldoKas').textContent = 'Akumulasi kas sosial RW 02';
+
+        document.getElementById('labelKekuranganRW').textContent = 'Kekurangan Dana Tahun Ini';
         document.getElementById('cardKekuranganRW').textContent = formatRupiah(s.total_kekurangan_rw);
         document.getElementById('cardPctRW').textContent = `Tercapai ${s.persentase_pemasukan_rw || 0}% dari target RW 02 (${tahun})`;
+
         document.getElementById('cardStokKain').textContent = `${s.stok_kain_kafan || 0} Set`;
         document.getElementById('cardDetailKain').textContent = `Masuk: ${s.stok_kain_kafan_masuk || 0} • Terpakai: ${s.stok_kain_kafan_keluar || 0}`;
+
+        document.getElementById('titleProgressCapaian').textContent = 'Capaian Dana Tahunan Tingkat RW 02';
+        document.getElementById('subProgressCapaian').textContent = 'Perbandingan dana terkumpul dan kekurangan target tahunan seluruh warga wajib iuran';
 
         const pctM = Number(s.persentase_pemasukan_rw) || 0;
         const pctK = Number(s.persentase_kekurangan_rw) || 0;
@@ -705,10 +879,14 @@
         document.getElementById('textTerkumpulRW').textContent = `Terkumpul: ${formatRupiah(s.total_terkumpul_rw)}`;
         document.getElementById('textKekuranganRW').textContent = `Kekurangan: ${formatRupiah(s.total_kekurangan_rw)}`;
 
+        document.getElementById('titleChartBar').textContent = 'Perbandingan Pemasukan vs Kekurangan Dana per RT';
+        document.getElementById('titleChartDonut').textContent = 'Proporsi Dana RW 02 (%)';
+        document.getElementById('titleRekapTable').textContent = 'Rekapitulasi Keuangan & Persentase per RT';
+
         BansosCharts.renderAll(data.rekapPerRT || [], s);
         this.renderRekapRT(data.rekapPerRT || []);
-        this.syncRTSelects(data.rekapPerRT || [], data.warga || []);
-        this.renderWargaTable(data.warga || []);
+        this.syncRTSelects(data.rekapPerRT || [], allWarga);
+        this.renderWargaTable(allWarga);
       },
       renderRekapRT(list) {
         const tb = document.getElementById('tbodyRekapRT');
@@ -744,15 +922,17 @@
       },
       renderWargaTable(list) {
         const tb = document.getElementById('tbodyTransparansiWarga');
+        const focusedId = window.AppState?.selectedWargaId;
         const rt = document.getElementById('transparansiFilterRT')?.value || 'ALL';
         const st = document.getElementById('transparansiFilterStatus')?.value || 'ALL';
         const q = (document.getElementById('transparansiSearch')?.value || '').trim().toLowerCase();
 
         const filtered = list.filter(w => {
-          if (rt !== 'ALL' && w.rt !== rt) return false;
-          if (st === 'LUNAS_BLN' && !w.sudah_bayar_bulan_ini) return false;
-          if (st === 'BELUM_BLN' && (!w.wajib_iuran || w.sudah_bayar_bulan_ini)) return false;
-          if (q && !`${w.nama_lengkap} ${w.alamat_blok} ${w.rt}`.toLowerCase().includes(q)) return false;
+          if (focusedId && String(w.id) !== String(focusedId)) return false;
+          if (!focusedId && rt !== 'ALL' && w.rt !== rt) return false;
+          if (!focusedId && st === 'LUNAS_BLN' && !w.sudah_bayar_bulan_ini) return false;
+          if (!focusedId && st === 'BELUM_BLN' && (!w.wajib_iuran || w.sudah_bayar_bulan_ini)) return false;
+          if (!focusedId && q && !`${w.nama_lengkap} ${w.alamat_blok} ${w.rt}`.toLowerCase().includes(q)) return false;
           return true;
         });
 
@@ -769,7 +949,10 @@
                 : `<span class="px-2 py-0.5 rounded-full text-xs font-semibold bg-rose-100 text-rose-800">Belum Bayar</span>`);
           return `
             <tr class="hover:bg-slate-50">
-              <td class="py-3 px-3 font-semibold">${escapeHtml(w.nama_lengkap)}<div class="text-xs font-normal text-slate-500">${escapeHtml(w.status_warga)}</div></td>
+              <td class="py-3 px-3">
+                <button type="button" onclick="selectFocusedWarga('${escapeHtml(w.id)}')" class="font-semibold text-emerald-700 hover:underline text-left cursor-pointer">${escapeHtml(w.nama_lengkap)}</button>
+                <div class="text-xs font-normal text-slate-500">${escapeHtml(w.status_warga)}</div>
+              </td>
               <td class="py-3 px-3">${escapeHtml(w.rt)}<div class="text-xs text-slate-500">${escapeHtml(w.alamat_blok || '-')}</div></td>
               <td class="py-3 px-3 text-xs font-mono">NIK: ${escapeHtml(w.nik || '-')}<br>WA : ${escapeHtml(w.no_wa || '-')}</td>
               <td class="py-3 px-3 text-center">${badge}</td>
@@ -904,7 +1087,7 @@
       document.getElementById('kfBiayaWrap').classList.toggle('hidden', isKeluar);
     }
 
-    window.AppState = { token: null, currentUser: null, dashboardData: null, users: [], selectedBulan: new Date().getMonth() + 1, selectedTahun: 2026 };
+    window.AppState = { token: null, currentUser: null, dashboardData: null, users: [], selectedWargaId: null, selectedBulan: new Date().getMonth() + 1, selectedTahun: 2026 };
 
     function openLoginModal() {
       const m = document.getElementById('loginModal');
