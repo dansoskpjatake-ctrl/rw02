@@ -113,7 +113,7 @@
       <div class="bg-white rounded-xl border border-slate-200 p-4 sm:py-5 sm:pl-10 sm:pr-5 flex flex-wrap items-center justify-between gap-4 shadow-2xs">
         <div class="pl-5 sm:pl-6 border-l-2 border-emerald-500/60">
           <h2 id="pageTitle" class="text-lg sm:text-xl font-bold text-slate-900">Dashboard Transparansi RW 02</h2>
-          <p id="pageSubtitle" class="text-xs sm:text-sm text-slate-500">Rekapitulasi pemasukan, kekurangan dana, stok kain kafan & status iuran warga</p>
+          <p id="pageSubtitle" class="text-xs sm:text-sm text-slate-500">Rekapitulasi pemasukan, stok kain kafan & status iuran warga</p>
         </div>
         <div class="flex flex-wrap items-center gap-2">
           <select id="filterBulan" onchange="onPeriodChange()" class="px-3 py-2 rounded-lg border border-slate-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
@@ -162,8 +162,8 @@
           </button>
         </div>
 
-        <!-- Summary Cards -->
-        <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+        <!-- Summary Cards (Proporsional 3 Kolom) -->
+        <div id="summaryCardsGrid" class="grid grid-cols-1 md:grid-cols-3 gap-4">
           <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-2xs">
             <p id="labelPendapatanBulan" class="text-xs font-semibold uppercase tracking-wide text-slate-500">Pendapatan Bulan Ini</p>
             <p id="cardPendapatanBulan" class="text-2xl font-bold text-emerald-700 mt-1">Rp 0</p>
@@ -174,7 +174,7 @@
             <p id="cardSaldoKas" class="text-2xl font-bold text-slate-900 mt-1">Rp 0</p>
             <p id="subSaldoKas" class="text-xs text-slate-500 mt-2">Akumulasi pemasukan dikurangi pengeluaran</p>
           </div>
-          <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-2xs">
+          <div id="cardKekuranganWrap" class="hidden bg-white rounded-xl border border-slate-200 p-5 shadow-2xs">
             <p id="labelKekuranganRW" class="text-xs font-semibold uppercase tracking-wide text-slate-500">Kekurangan Dana Tahun Ini</p>
             <p id="cardKekuranganRW" class="text-2xl font-bold text-amber-600 mt-1">Rp 0</p>
             <p id="cardPctRW" class="text-xs text-slate-500 mt-2">Tercapai 0% dari target RW 02</p>
@@ -615,7 +615,7 @@
 
   <script>
     const APP_CONFIG = {
-      GAS_WEB_APP_URL: 'https://script.google.com/macros/s/AKfycbxOXcN2gAJ9eMSG9wALJnKpshfYM9hcjns1A-U8O_OKTEemcnhXOPqBd0liKkClDziX/exec',
+      GAS_WEB_APP_URL: 'https://script.google.com/macros/s/AKfycbyKiIOHbkaUlxJOoAfR4ZauP57g5YXvBQE5a6hKk-OMhwgFSH5o4-wgaG69fXUd3zw/exec',
       SESSION_STORAGE_KEY: 'bansos_rw02_session_v1',
       LOCAL_DB_KEY: 'bansos_rw02_local_db_v1',
       DEFAULT_RT_LIST: ['RT 01', 'RT 02', 'RT 03', 'RT 04', 'RT 05', 'RT 06', 'RT 07'],
@@ -623,7 +623,7 @@
     };
 
     const TAB_META = {
-      dashboard: { title: 'Dashboard Transparansi RW 02', sub: 'Rekapitulasi pemasukan, kekurangan dana, stok kain kafan & status iuran warga' },
+      dashboard: { title: 'Dashboard Transparansi RW 02', sub: 'Rekapitulasi pemasukan, stok kain kafan & status iuran warga' },
       warga: { title: 'Master Data Warga', sub: 'Kelola data kepala keluarga/warga, status iuran, impor Excel & nomor WhatsApp RW 02' },
       iuran: { title: 'Iuran & Tagihan WA', sub: 'Catat pembayaran bulanan (otomatis lunas multi-bulan) dan kirim bukti/pengingat WhatsApp via Fonnte' },
       'kain-kafan': { title: 'Stok Kain Kafan', sub: 'Catat stok masuk, pemakaian/pengeluaran, dan biaya pengadaan kain kafan' },
@@ -1253,6 +1253,24 @@
       }
     };
 
+    function syncSummaryCardsLayout(isFocusedWarga) {
+      const grid = document.getElementById('summaryCardsGrid');
+      const kekuranganWrap = document.getElementById('cardKekuranganWrap');
+      const kainCard = document.getElementById('cardStokKainWrap');
+
+      if (isFocusedWarga) {
+        kekuranganWrap?.classList.remove('hidden');
+        kainCard?.classList.add('hidden');
+      } else {
+        kekuranganWrap?.classList.add('hidden');
+        kainCard?.classList.remove('hidden');
+      }
+
+      if (grid) {
+        grid.className = 'grid grid-cols-1 md:grid-cols-3 gap-4';
+      }
+    }
+
     function selectFocusedWarga(wargaId) {
       const list = window.AppState?.dashboardData?.warga || [];
       const found = list.find(w => String(w.id) === String(wargaId));
@@ -1314,13 +1332,12 @@
 
         const banner = document.getElementById('focusedWargaBanner');
         const btnResetTop = document.getElementById('btnResetFocusTop');
-        const kainCard = document.getElementById('cardStokKainWrap');
         const saldoEl = document.getElementById('cardSaldoKas');
 
         if (warga) {
           banner?.classList.remove('hidden');
           btnResetTop?.classList.remove('hidden');
-          kainCard?.classList.add('hidden');
+          syncSummaryCardsLayout(true);
 
           document.getElementById('focusedWargaTitle').textContent = `${warga.nama_lengkap} (${warga.rt})`;
           document.getElementById('focusedWargaMeta').textContent =
@@ -1387,7 +1404,7 @@
 
         banner?.classList.add('hidden');
         btnResetTop?.classList.add('hidden');
-        kainCard?.classList.remove('hidden');
+        syncSummaryCardsLayout(false);
 
         const saldoVal = Number(s.saldo_kas_keseluruhan) || 0;
         document.getElementById('labelPendapatanBulan').textContent = 'Pendapatan Bulan Ini';
@@ -1398,10 +1415,6 @@
         saldoEl.textContent = formatRupiah(saldoVal);
         saldoEl.className = `text-2xl font-bold mt-1 ${saldoVal < 0 ? 'text-rose-600' : 'text-slate-900'}`;
         document.getElementById('subSaldoKas').textContent = 'Akumulasi pemasukan dikurangi pengeluaran';
-
-        document.getElementById('labelKekuranganRW').textContent = 'Kekurangan Dana Tahun Ini';
-        document.getElementById('cardKekuranganRW').textContent = formatRupiah(s.total_kekurangan_rw);
-        document.getElementById('cardPctRW').textContent = `Tercapai ${s.persentase_pemasukan_rw || 0}% dari target RW 02 (${tahun})`;
 
         document.getElementById('cardStokKain').textContent = `${s.stok_kain_kafan || 0} Set`;
         document.getElementById('cardDetailKain').textContent = `Masuk: ${s.stok_kain_kafan_masuk || 0} • Terpakai: ${s.stok_kain_kafan_keluar || 0}`;
