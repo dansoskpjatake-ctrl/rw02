@@ -1356,7 +1356,7 @@
           const pctM = Number(warga.persentase_lunas) || 0;
           const pctK = targetWarga > 0 ? Math.max(0, Number((100 - pctM).toFixed(2))) : 0;
 
-          document.getElementById('labelPendapatanBulan').textContent = `Pendapatan ${getNamaBulan(bulan)} (Warga)`;
+          document.getElementById('labelPendapatanBulan').textContent = `Pembayaran ${getNamaBulan(bulan)} (Warga)`;
           document.getElementById('cardPendapatanBulan').textContent = formatRupiah(pendapatanBlnWarga);
           document.getElementById('cardTarifWajib').textContent = `Tarif wajib: ${formatRupiah(nominalBln)} / bln (tgl bayar bln ini)`;
 
