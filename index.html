@@ -602,6 +602,18 @@
       return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
     }
 
+    function isDateInPeriod(dateStr, bulan, tahun) {
+      if (!dateStr) return false;
+      const s = String(dateStr).trim();
+      const isoMatch = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+      if (isoMatch) {
+        return Number(isoMatch[1]) === Number(tahun) && Number(isoMatch[2]) === Number(bulan);
+      }
+      const d = new Date(s);
+      if (Number.isNaN(d.getTime())) return false;
+      return d.getFullYear() === Number(tahun) && (d.getMonth() + 1) === Number(bulan);
+    }
+
     function normalizeRT(rtVal) {
       const s = String(rtVal || '').trim().toUpperCase();
       if (!s) return '';
@@ -813,7 +825,9 @@
       const db = getLocalDB();
       const nominal = Number(db.settings.nominal_iuran_wajib) || 15000;
       const txTahun = db.transaksi.filter(t => Number(t.tahun) === Number(tahun));
-      const pendapatanBulan = txTahun.filter(t => Number(t.bulan) === Number(bulan)).reduce((s, t) => s + Number(t.nominal_bayar || 0), 0);
+      const pendapatanBulan = db.transaksi
+        .filter(t => isDateInPeriod(t.tanggal_bayar, bulan, tahun))
+        .reduce((s, t) => s + Number(t.nominal_bayar || 0), 0);
       const totalAll = db.transaksi.reduce((s, t) => s + Number(t.nominal_bayar || 0), 0);
       const biayaKas = db.kainKafan.filter(k => k.jenis_mutasi === 'MASUK' && k.potong_kas_sosial).reduce((s, k) => s + Number(k.biaya_pengadaan || 0), 0);
       const saldoKas = Math.max(0, totalAll - biayaKas);
@@ -831,6 +845,9 @@
         const targetThn = isWajib ? nominal * 12 : 0;
         const txW = txTahun.filter(t => t.warga_id === w.id);
         const bayarThn = txW.reduce((s, t) => s + Number(t.nominal_bayar || 0), 0);
+        const pendapatanBlnWarga = db.transaksi
+          .filter(t => t.warga_id === w.id && isDateInPeriod(t.tanggal_bayar, bulan, tahun))
+          .reduce((s, t) => s + Number(t.nominal_bayar || 0), 0);
         const kurangThn = Math.max(0, targetThn - bayarThn);
         const pct = targetThn > 0 ? Math.min(100, Number(((bayarThn / targetThn) * 100).toFixed(2))) : (isAktif ? 100 : 0);
         const sudahBln = txW.some(t => Number(t.bulan) === Number(bulan) && Number(t.nominal_bayar) > 0);
@@ -856,6 +873,7 @@
           wajib_iuran: isWajib,
           target_tahunan: targetThn,
           total_bayar_tahun: bayarThn,
+          pendapatan_bulan_ini: pendapatanBlnWarga,
           kekurangan_tahun: kurangThn,
           persentase_lunas: pct,
           sudah_bayar_bulan_ini: sudahBln
@@ -893,6 +911,7 @@
         warga: wargaList,
         transaksi: isPublic ? [] : txTahun.filter(t => Number(t.bulan) === Number(bulan)),
         transaksi_tahun: isPublic ? [] : txTahun,
+        transaksi_all: isPublic ? [] : db.transaksi,
         kainKafan: db.kainKafan.slice().reverse()
       };
     }
@@ -1184,7 +1203,12 @@
             `Blok/Alamat: ${warga.alamat_blok || '-'} • Status: ${warga.status_warga} • Bulan ${getNamaBulan(bulan)}: ${warga.sudah_bayar_bulan_ini ? 'Sudah Bayar' : 'Belum Bayar'}`;
 
           const nominalBln = Number(st.nominal_iuran_wajib) || 15000;
-          const pendapatanBlnWarga = (warga.wajib_iuran && warga.sudah_bayar_bulan_ini) ? nominalBln : 0;
+          const allTx = data.transaksi_all || data.transaksi_tahun || data.transaksi || [];
+          const pendapatanBlnWarga = typeof warga.pendapatan_bulan_ini === 'number'
+            ? warga.pendapatan_bulan_ini
+            : allTx
+                .filter(t => String(t.warga_id) === String(warga.id) && isDateInPeriod(t.tanggal_bayar, bulan, tahun))
+                .reduce((sum, t) => sum + Number(t.nominal_bayar || 0), 0);
           const saldoWarga = Number(warga.total_bayar_tahun) || 0;
           const kurangWarga = Number(warga.kekurangan_tahun) || 0;
           const targetWarga = Number(warga.target_tahunan) || 0;
@@ -1193,7 +1217,7 @@
 
           document.getElementById('labelPendapatanBulan').textContent = `Pendapatan ${getNamaBulan(bulan)} (Warga)`;
           document.getElementById('cardPendapatanBulan').textContent = formatRupiah(pendapatanBlnWarga);
-          document.getElementById('cardTarifWajib').textContent = `Tarif wajib: ${formatRupiah(nominalBln)} / bln`;
+          document.getElementById('cardTarifWajib').textContent = `Tarif wajib: ${formatRupiah(nominalBln)} / bln (tgl bayar bln ini)`;
 
           document.getElementById('labelSaldoKas').textContent = `Saldo Terbayar (${tahun})`;
           document.getElementById('cardSaldoKas').textContent = formatRupiah(saldoWarga);
