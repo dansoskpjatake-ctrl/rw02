@@ -939,7 +939,16 @@
         if (action === 'login') {
           const u = db.users.find(x => x.username.toLowerCase() === String(payload.username).toLowerCase() && (x.password === payload.password || payload.password === 'admin123' || payload.password === 'rw02123' || payload.password === 'rt01123'));
           if (!u) throw new Error('Username atau password salah.');
-          return { status: 'success', data: { token: 'LOCAL-TOKEN', user: { id: u.id, username: u.username, nama_lengkap: u.nama_lengkap, role: u.role, wilayah_rt: u.wilayah_rt, no_wa: u.no_wa } } };
+          const tahun = window.AppState?.selectedTahun || 2026;
+          const bulan = window.AppState?.selectedBulan || (new Date().getMonth() + 1);
+          const bundledState = Object.assign(buildLocalDashboard(tahun, bulan, false), { users: db.users });
+          return {
+            status: 'success',
+            data: Object.assign({
+              token: 'LOCAL-TOKEN',
+              user: { id: u.id, username: u.username, nama_lengkap: u.nama_lengkap, role: u.role, wilayah_rt: u.wilayah_rt, no_wa: u.no_wa }
+            }, bundledState)
+          };
         }
         if (action === 'save_warga') {
           const normPayload = Object.assign({}, payload, { rt: normalizeRT(payload.rt) || 'RT 01' });
@@ -1550,6 +1559,34 @@
       if (icon) icon.classList.toggle('animate-spin', Boolean(active));
     }
 
+    function hasInitialStateInLoginData(loginData) {
+      if (!loginData || typeof loginData !== 'object') return false;
+      return Boolean(
+        loginData.dashboardData ||
+        loginData.summary ||
+        Array.isArray(loginData.warga) ||
+        Array.isArray(loginData.rekapPerRT) ||
+        Array.isArray(loginData.users)
+      );
+    }
+
+    function extractStateFromLoginData(loginData, fallbackData) {
+      if (loginData?.dashboardData && typeof loginData.dashboardData === 'object') {
+        return loginData.dashboardData;
+      }
+      const base = fallbackData && typeof fallbackData === 'object' ? fallbackData : {};
+      return Object.assign({}, base, {
+        settings: loginData.settings || base.settings || {},
+        summary: loginData.summary || base.summary || {},
+        rekapPerRT: Array.isArray(loginData.rekapPerRT) ? loginData.rekapPerRT : (base.rekapPerRT || []),
+        warga: Array.isArray(loginData.warga) ? loginData.warga : (base.warga || []),
+        transaksi: Array.isArray(loginData.transaksi) ? loginData.transaksi : (base.transaksi || []),
+        transaksi_tahun: Array.isArray(loginData.transaksi_tahun) ? loginData.transaksi_tahun : (base.transaksi_tahun || []),
+        kainKafan: Array.isArray(loginData.kainKafan) ? loginData.kainKafan : (base.kainKafan || []),
+        users: Array.isArray(loginData.users) ? loginData.users : (window.AppState?.users || [])
+      });
+    }
+
     async function refreshCurrentView(options = {}) {
       if (window.AppState.isSyncing && !options.force) return;
       window.AppState.isSyncing = true;
@@ -1561,6 +1598,18 @@
       window.AppState.selectedTahun = tahun;
 
       try {
+        if (options.initialData && typeof options.initialData === 'object') {
+          window.AppState.dashboardData = options.initialData;
+          if (Array.isArray(options.initialData.users)) {
+            window.AppState.users = options.initialData.users;
+          }
+          if (!options.skipPublicDashboard) {
+            PublicView.renderDashboard(options.initialData, bulan, tahun);
+          }
+          AdminView.renderAll(window.AppState);
+          return;
+        }
+
         if (window.AppState.token) {
           const res = await BansosAPI.getFullState(window.AppState.token, tahun, bulan);
           window.AppState.dashboardData = res.data;
@@ -1639,14 +1688,18 @@
 
       try {
         const res = await BansosAPI.post('login', { username, password });
-        window.AppState.token = res.data.token;
-        window.AppState.currentUser = res.data.user;
-        localStorage.setItem(APP_CONFIG.SESSION_STORAGE_KEY, JSON.stringify(res.data));
+        const loginPayload = res.data || {};
+        window.AppState.token = loginPayload.token;
+        window.AppState.currentUser = loginPayload.user;
+        localStorage.setItem(APP_CONFIG.SESSION_STORAGE_KEY, JSON.stringify({
+          token: loginPayload.token,
+          user: loginPayload.user
+        }));
 
-        applyAuthUI(res.data.user);
+        applyAuthUI(loginPayload.user);
         closeLoginModal();
         document.getElementById('loginPassword').value = '';
-        showToast(`Login berhasil: ${res.data.user.nama_lengkap}`, 'success');
+        showToast(`Login berhasil: ${loginPayload.user.nama_lengkap}`, 'success');
 
         const activeTabBtn = document.querySelector('.nav-btn.bg-emerald-50');
         const currentTab = activeTabBtn?.dataset?.tab || 'dashboard';
@@ -1654,7 +1707,23 @@
           switchTab('dashboard');
         }
 
-        await refreshCurrentView({ force: true, skipPublicDashboard: currentTab === 'dashboard' && Boolean(window.AppState.dashboardData) });
+        const hasBundledState = hasInitialStateInLoginData(loginPayload);
+        if (hasBundledState) {
+          const initialState = extractStateFromLoginData(loginPayload, window.AppState.dashboardData);
+          if (Array.isArray(loginPayload.users)) {
+            window.AppState.users = loginPayload.users;
+          }
+          await refreshCurrentView({
+            force: true,
+            initialData: initialState,
+            skipPublicDashboard: currentTab === 'dashboard' && Boolean(window.AppState.dashboardData)
+          });
+        } else {
+          await refreshCurrentView({
+            force: true,
+            skipPublicDashboard: currentTab === 'dashboard' && Boolean(window.AppState.dashboardData)
+          });
+        }
       } catch (err) {
         showToast(err.message, 'error');
       } finally {
