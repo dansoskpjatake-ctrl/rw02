@@ -172,7 +172,7 @@
           <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-2xs">
             <p id="labelSaldoKas" class="text-xs font-semibold uppercase tracking-wide text-slate-500">Saldo Kas Keseluruhan</p>
             <p id="cardSaldoKas" class="text-2xl font-bold text-slate-900 mt-1">Rp 0</p>
-            <p id="subSaldoKas" class="text-xs text-slate-500 mt-2">Akumulasi kas sosial RW 02</p>
+            <p id="subSaldoKas" class="text-xs text-slate-500 mt-2">Akumulasi pemasukan dikurangi pengeluaran</p>
           </div>
           <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-2xs">
             <p id="labelKekuranganRW" class="text-xs font-semibold uppercase tracking-wide text-slate-500">Kekurangan Dana Tahun Ini</p>
@@ -284,7 +284,6 @@
 
       <!-- TAB 2: MASTER DATA WARGA -->
       <section id="tab-warga" class="tab-panel hidden space-y-6">
-        <!-- Import / Download Template Excel -->
         <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-2xs flex flex-wrap items-center justify-between gap-4">
           <div class="space-y-1">
             <h3 class="font-bold text-slate-900">Impor & Template Excel Data Warga</h3>
@@ -467,7 +466,7 @@
             </div>
             <div>
               <label id="kasKategoriLabel" class="block text-xs font-medium text-slate-600 mb-1">Sumber / Kategori</label>
-              <input id="kasKategori" type="text" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" placeholder="Contoh: Donasi Warga / Operasional" />
+              <input id="kasKategori" type="text" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" placeholder="Contoh: Donasi Warga / Kas Masuk" />
             </div>
             <div class="sm:col-span-2 lg:col-span-4">
               <label class="block text-xs font-medium text-slate-600 mb-1">Keterangan *</label>
@@ -658,7 +657,9 @@
     }
 
     function formatRupiah(num) {
-      return 'Rp ' + (Number(num) || 0).toLocaleString('id-ID');
+      const n = Number(num) || 0;
+      const sign = n < 0 ? '-' : '';
+      return sign + 'Rp ' + Math.abs(n).toLocaleString('id-ID');
     }
 
     function getNamaBulan(b) {
@@ -923,7 +924,7 @@
       const totalKasMasuk = kasList.filter(k => String(k.jenis || '').toUpperCase() === 'MASUK').reduce((s, k) => s + Number(k.nominal || 0), 0);
       const totalKasKeluar = kasList.filter(k => String(k.jenis || '').toUpperCase() === 'KELUAR').reduce((s, k) => s + Number(k.nominal || 0), 0);
       const biayaKas = db.kainKafan.filter(k => k.jenis_mutasi === 'MASUK' && k.potong_kas_sosial).reduce((s, k) => s + Number(k.biaya_pengadaan || 0), 0);
-      const saldoKas = Math.max(0, totalIuranAll + totalKasMasuk - totalKasKeluar - biayaKas);
+      const saldoKas = totalIuranAll + totalKasMasuk - totalKasKeluar - biayaKas;
 
       let masuk = 0, keluar = 0;
       db.kainKafan.forEach(k => {
@@ -1314,6 +1315,7 @@
         const banner = document.getElementById('focusedWargaBanner');
         const btnResetTop = document.getElementById('btnResetFocusTop');
         const kainCard = document.getElementById('cardStokKainWrap');
+        const saldoEl = document.getElementById('cardSaldoKas');
 
         if (warga) {
           banner?.classList.remove('hidden');
@@ -1342,7 +1344,8 @@
           document.getElementById('cardTarifWajib').textContent = `Tarif wajib: ${formatRupiah(nominalBln)} / bln (tgl bayar bln ini)`;
 
           document.getElementById('labelSaldoKas').textContent = `Saldo Terbayar (${tahun})`;
-          document.getElementById('cardSaldoKas').textContent = formatRupiah(saldoWarga);
+          saldoEl.textContent = formatRupiah(saldoWarga);
+          saldoEl.className = `text-2xl font-bold mt-1 ${saldoWarga < 0 ? 'text-rose-600' : 'text-slate-900'}`;
           document.getElementById('subSaldoKas').textContent = `Milik ${warga.nama_lengkap}`;
 
           document.getElementById('labelKekuranganRW').textContent = `Kekurangan Dana (${tahun})`;
@@ -1386,13 +1389,15 @@
         btnResetTop?.classList.add('hidden');
         kainCard?.classList.remove('hidden');
 
+        const saldoVal = Number(s.saldo_kas_keseluruhan) || 0;
         document.getElementById('labelPendapatanBulan').textContent = 'Pendapatan Bulan Ini';
         document.getElementById('cardPendapatanBulan').textContent = formatRupiah(s.pendapatan_bulan_ini);
         document.getElementById('cardTarifWajib').textContent = `Tarif wajib: ${formatRupiah(st.nominal_iuran_wajib || 15000)} / bln (${getNamaBulan(bulan)} ${tahun})`;
 
         document.getElementById('labelSaldoKas').textContent = 'Saldo Kas Keseluruhan';
-        document.getElementById('cardSaldoKas').textContent = formatRupiah(s.saldo_kas_keseluruhan);
-        document.getElementById('subSaldoKas').textContent = 'Akumulasi kas sosial RW 02';
+        saldoEl.textContent = formatRupiah(saldoVal);
+        saldoEl.className = `text-2xl font-bold mt-1 ${saldoVal < 0 ? 'text-rose-600' : 'text-slate-900'}`;
+        document.getElementById('subSaldoKas').textContent = 'Akumulasi pemasukan dikurangi pengeluaran';
 
         document.getElementById('labelKekuranganRW').textContent = 'Kekurangan Dana Tahun Ini';
         document.getElementById('cardKekuranganRW').textContent = formatRupiah(s.total_kekurangan_rw);
@@ -1570,7 +1575,7 @@
               <td class="py-3 px-3 text-xs font-medium">${escapeHtml(k.kategori || '-')}</td>
               <td class="py-3 px-3 text-sm">${escapeHtml(k.keterangan || '-')}</td>
               <td class="py-3 px-3 text-right font-semibold ${isMasuk ? 'text-emerald-700' : 'text-rose-600'}">
-                ${isMasuk ? '+' : '-'} ${formatRupiah(k.nominal)}
+                ${isMasuk ? '+' : '-'} ${formatRupiah(Math.abs(Number(k.nominal) || 0))}
               </td>
               <td class="py-3 px-3 text-right">
                 <button type="button" onclick="deleteKas('${escapeHtml(k.id)}')" class="text-xs text-rose-600 hover:underline cursor-pointer">Hapus</button>
@@ -2065,10 +2070,8 @@
         }
 
         if (isGasConfigured()) {
-          for (const item of mapped) {
-            await BansosAPI.post('save_warga', item, window.AppState.token);
-          }
-          showToast(`${mapped.length} data warga berhasil diunggah ke server.`, 'success');
+          const res = await BansosAPI.post('bulk_save_warga', {}, window.AppState.token, { warga_list: mapped });
+          showToast(res.message || `${mapped.length} data warga berhasil diunggah.`, 'success');
         } else {
           const res = await BansosAPI.post('bulk_save_warga', {}, window.AppState.token, { warga_list: mapped });
           showToast(res.message, 'success');
@@ -2127,50 +2130,28 @@
         );
         const periodeStr = allocations.map(s => `${getNamaBulan(s.bulan)} ${s.tahun}`).join(', ');
 
-        if (isGasConfigured()) {
-          for (let i = 0; i < allocations.length; i++) {
-            const slot = allocations[i];
-            const isFirst = i === 0;
-            const autoCatatan = allocations.length > 1
-              ? `[Lunas ${allocations.length} bln: ${periodeStr}]${catatan ? ' ' + catatan : ''}`
-              : catatan;
+        const res = await BansosAPI.post('save_transaksi', {
+          warga_id: wargaId,
+          bulan: window.AppState.selectedBulan,
+          tahun: window.AppState.selectedTahun,
+          nominal_bayar: nominal,
+          tanggal_bayar: tanggalBayar,
+          metode_bayar: metodeBayar,
+          catatan: catatan
+        }, window.AppState.token, {
+          send_wa: sendWA,
+          allocations: allocations,
+          total_nominal_bayar: nominal,
+          jumlah_bulan: allocations.length,
+          periode_lunas: periodeStr
+        });
 
-            await BansosAPI.post('save_transaksi', {
-              warga_id: wargaId,
-              bulan: slot.bulan,
-              tahun: slot.tahun,
-              nominal_bayar: 15000,
-              tanggal_bayar: tanggalBayar,
-              metode_bayar: metodeBayar,
-              catatan: autoCatatan
-            }, window.AppState.token, {
-              send_wa: isFirst ? sendWA : false,
-              total_nominal_bayar: nominal,
-              jumlah_bulan: allocations.length,
-              periode_lunas: periodeStr
-            });
-          }
-          showToast(
-            allocations.length > 1
-              ? `Pembayaran ${formatRupiah(nominal)} berhasil dicatat untuk ${allocations.length} bulan (${periodeStr}).`
-              : `Pembayaran iuran ${periodeStr} berhasil dicatat.`,
-            'success'
-          );
-        } else {
-          const res = await BansosAPI.post('save_transaksi', {
-            warga_id: wargaId,
-            bulan: window.AppState.selectedBulan,
-            tahun: window.AppState.selectedTahun,
-            nominal_bayar: nominal,
-            tanggal_bayar: tanggalBayar,
-            metode_bayar: metodeBayar,
-            catatan: catatan
-          }, window.AppState.token, {
-            send_wa: sendWA,
-            allocations: allocations
-          });
-          showToast(res.message, 'success');
-        }
+        showToast(
+          res.message || (allocations.length > 1
+            ? `Pembayaran ${formatRupiah(nominal)} berhasil dicatat untuk ${allocations.length} bulan (${periodeStr}).`
+            : `Pembayaran iuran ${periodeStr} berhasil dicatat.`),
+          'success'
+        );
 
         document.getElementById('txWargaId').value = '';
         document.getElementById('txWargaSearch').value = '';
