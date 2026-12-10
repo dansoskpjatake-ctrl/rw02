@@ -88,6 +88,9 @@
 
         <div id="adminMenuSection" class="hidden pt-3 space-y-1">
           <p class="px-3 py-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-500">Administrasi & API</p>
+          <button type="button" data-tab="kas" onclick="switchTab('kas')" class="nav-btn w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-lg text-sm font-medium text-left text-slate-700 hover:bg-slate-100 cursor-pointer">
+            <span>Kas Umum (Masuk/Keluar)</span>
+          </button>
           <button type="button" data-tab="pengaturan" onclick="switchTab('pengaturan')" class="nav-btn w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-lg text-sm font-medium text-left text-slate-700 hover:bg-slate-100 cursor-pointer">
             <span>Pengaturan & Fonnte</span>
           </button>
@@ -441,7 +444,70 @@
         </div>
       </section>
 
-      <!-- TAB 5: PENGATURAN & FONNTE (ADMIN) -->
+      <!-- TAB 5: KAS UMUM (MASUK / KELUAR) - ADMIN -->
+      <section id="tab-kas" class="tab-panel hidden space-y-6">
+        <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-2xs">
+          <h3 class="font-bold text-slate-900 mb-1">Input Pemasukan & Pengeluaran Kas (Admin)</h3>
+          <p class="text-xs text-slate-500 mb-4">Catat pemasukan kas tambahan atau pengeluaran kas RW 02 agar saldo kas selalu akurat</p>
+          <form id="formKas" onsubmit="submitKasForm(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div>
+              <label class="block text-xs font-medium text-slate-600 mb-1">Jenis Kas *</label>
+              <select id="kasJenis" onchange="toggleKasJenisUI()" required class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm bg-white">
+                <option value="MASUK">Pemasukan Kas (MASUK)</option>
+                <option value="KELUAR">Pengeluaran Kas (KELUAR)</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-slate-600 mb-1">Nominal (Rp) *</label>
+              <input id="kasNominal" type="number" min="1000" step="500" required class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" placeholder="Contoh: 100000" />
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-slate-600 mb-1">Tanggal Transaksi *</label>
+              <input id="kasTanggal" type="date" required class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" />
+            </div>
+            <div>
+              <label id="kasKategoriLabel" class="block text-xs font-medium text-slate-600 mb-1">Sumber / Kategori</label>
+              <input id="kasKategori" type="text" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" placeholder="Contoh: Donasi Warga / Operasional" />
+            </div>
+            <div class="sm:col-span-2 lg:col-span-4">
+              <label class="block text-xs font-medium text-slate-600 mb-1">Keterangan *</label>
+              <input id="kasKeterangan" type="text" required class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" placeholder="Uraian singkat pemasukan atau pengeluaran kas..." />
+            </div>
+            <div class="sm:col-span-2 lg:col-span-4 flex gap-2">
+              <button id="btnSubmitKas" type="submit" class="px-5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-medium cursor-pointer">
+                Simpan Mutasi Kas
+              </button>
+              <button type="button" onclick="resetKasForm()" class="px-4 py-2 rounded-lg bg-slate-100 text-slate-700 text-sm font-medium cursor-pointer">
+                Reset
+              </button>
+            </div>
+          </form>
+        </div>
+
+        <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-2xs space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h3 class="font-bold text-slate-900">Riwayat Pemasukan & Pengeluaran Kas</h3>
+            <span id="kasSummaryInfo" class="text-xs font-semibold text-slate-600">Masuk: Rp 0 • Keluar: Rp 0</span>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-sm text-left border-collapse">
+              <thead>
+                <tr class="border-b border-slate-200 bg-slate-50 text-slate-600 text-xs uppercase">
+                  <th class="py-3 px-3">Tanggal</th>
+                  <th class="py-3 px-3 text-center">Jenis</th>
+                  <th class="py-3 px-3">Kategori</th>
+                  <th class="py-3 px-3">Keterangan</th>
+                  <th class="py-3 px-3 text-right">Nominal</th>
+                  <th class="py-3 px-3 text-right">Aksi</th>
+                </tr>
+              </thead>
+              <tbody id="tbodyKas" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 6: PENGATURAN & FONNTE (ADMIN) -->
       <section id="tab-pengaturan" class="tab-panel hidden">
         <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-2xs max-w-2xl">
           <h3 class="font-bold text-slate-900 mb-4">Pengaturan Iuran Wajib & API WhatsApp Fonnte</h3>
@@ -458,7 +524,7 @@
         </div>
       </section>
 
-      <!-- TAB 6: MANAJEMEN USER (ADMIN) -->
+      <!-- TAB 7: MANAJEMEN USER (ADMIN) -->
       <section id="tab-users" class="tab-panel hidden space-y-6">
         <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-2xs max-w-3xl">
           <h3 class="font-bold text-slate-900 mb-4">Tambah / Edit Akun Pengurus & Petugas</h3>
@@ -562,6 +628,7 @@
       warga: { title: 'Master Data Warga', sub: 'Kelola data kepala keluarga/warga, status iuran, impor Excel & nomor WhatsApp RW 02' },
       iuran: { title: 'Iuran & Tagihan WA', sub: 'Catat pembayaran bulanan (otomatis lunas multi-bulan) dan kirim bukti/pengingat WhatsApp via Fonnte' },
       'kain-kafan': { title: 'Stok Kain Kafan', sub: 'Catat stok masuk, pemakaian/pengeluaran, dan biaya pengadaan kain kafan' },
+      kas: { title: 'Kas Umum (Pemasukan & Pengeluaran)', sub: 'Catat pemasukan kas tambahan dan pengeluaran kas operasional/sosial RW 02 (Khusus Admin)' },
       pengaturan: { title: 'Pengaturan & Fonnte', sub: 'Atur nominal iuran wajib, tahun buku aktif, dan token API WhatsApp Fonnte' },
       users: { title: 'Manajemen User', sub: 'Kelola akun Admin, Petugas RW, dan Petugas/Kader RT' }
     };
@@ -658,6 +725,19 @@
         rtSel.value = 'ALL';
       } else if (rtSel.value === 'ALL') {
         rtSel.value = 'RT 01';
+      }
+    }
+
+    function toggleKasJenisUI() {
+      const jenis = document.getElementById('kasJenis')?.value || 'MASUK';
+      const label = document.getElementById('kasKategoriLabel');
+      const input = document.getElementById('kasKategori');
+      if (jenis === 'KELUAR') {
+        if (label) label.textContent = 'Tujuan / Keperluan';
+        if (input) input.placeholder = 'Contoh: Konsumsi Rapat / Perbaikan';
+      } else {
+        if (label) label.textContent = 'Sumber / Kategori';
+        if (input) input.placeholder = 'Contoh: Donasi Warga / Kas Masuk';
       }
     }
 
@@ -794,7 +874,11 @@
     function getLocalDB() {
       try {
         const raw = localStorage.getItem(APP_CONFIG.LOCAL_DB_KEY);
-        if (raw) return JSON.parse(raw);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (!Array.isArray(parsed.kas)) parsed.kas = [];
+          return parsed;
+        }
       } catch (e) {}
       const seed = {
         settings: { nama_wilayah: 'RW 02 Desa Jatake, Kec. Pagedangan', nominal_iuran_wajib: 15000, tahun_aktif: 2026, fonnte_token: '', fonnte_auto_send: true },
@@ -809,6 +893,7 @@
           { id: 'WRG-03', nik: '3603120407850003', no_kk: '3603120407850000', nama_lengkap: 'Ahmad Fauzi', alamat_blok: 'Blok B1 No. 3', rt: 'RT 02', no_wa: '6281280001103', status_warga: 'Aktif', wajib_iuran: true }
         ],
         transaksi: [],
+        kas: [],
         kainKafan: [
           { id: 'KFN-01', tanggal: '2026-01-10', jenis_mutasi: 'MASUK', jumlah_set: 5, nama_penerima_almarhum: '-', rt: 'RW 02', biaya_pengadaan: 0, potong_kas_sosial: false, keterangan: 'Stok awal pengadaan RW 02' }
         ]
@@ -823,14 +908,22 @@
 
     function buildLocalDashboard(tahun, bulan, isPublic) {
       const db = getLocalDB();
+      const kasList = Array.isArray(db.kas) ? db.kas : [];
       const nominal = Number(db.settings.nominal_iuran_wajib) || 15000;
       const txTahun = db.transaksi.filter(t => Number(t.tahun) === Number(tahun));
-      const pendapatanBulan = db.transaksi
+      const pendapatanIuranBulan = db.transaksi
         .filter(t => isDateInPeriod(t.tanggal_bayar, bulan, tahun))
         .reduce((s, t) => s + Number(t.nominal_bayar || 0), 0);
-      const totalAll = db.transaksi.reduce((s, t) => s + Number(t.nominal_bayar || 0), 0);
+      const kasMasukBulan = kasList
+        .filter(k => String(k.jenis || '').toUpperCase() === 'MASUK' && isDateInPeriod(k.tanggal, bulan, tahun))
+        .reduce((s, k) => s + Number(k.nominal || 0), 0);
+      const pendapatanBulan = pendapatanIuranBulan + kasMasukBulan;
+
+      const totalIuranAll = db.transaksi.reduce((s, t) => s + Number(t.nominal_bayar || 0), 0);
+      const totalKasMasuk = kasList.filter(k => String(k.jenis || '').toUpperCase() === 'MASUK').reduce((s, k) => s + Number(k.nominal || 0), 0);
+      const totalKasKeluar = kasList.filter(k => String(k.jenis || '').toUpperCase() === 'KELUAR').reduce((s, k) => s + Number(k.nominal || 0), 0);
       const biayaKas = db.kainKafan.filter(k => k.jenis_mutasi === 'MASUK' && k.potong_kas_sosial).reduce((s, k) => s + Number(k.biaya_pengadaan || 0), 0);
-      const saldoKas = Math.max(0, totalAll - biayaKas);
+      const saldoKas = Math.max(0, totalIuranAll + totalKasMasuk - totalKasKeluar - biayaKas);
 
       let masuk = 0, keluar = 0;
       db.kainKafan.forEach(k => {
@@ -898,6 +991,8 @@
         summary: {
           pendapatan_bulan_ini: pendapatanBulan,
           saldo_kas_keseluruhan: saldoKas,
+          total_kas_masuk: totalKasMasuk,
+          total_kas_keluar: totalKasKeluar,
           stok_kain_kafan: Math.max(0, masuk - keluar),
           stok_kain_kafan_masuk: masuk,
           stok_kain_kafan_keluar: keluar,
@@ -912,6 +1007,7 @@
         transaksi: isPublic ? [] : txTahun.filter(t => Number(t.bulan) === Number(bulan)),
         transaksi_tahun: isPublic ? [] : txTahun,
         transaksi_all: isPublic ? [] : db.transaksi,
+        kas: isPublic ? [] : kasList.slice().reverse(),
         kainKafan: db.kainKafan.slice().reverse()
       };
     }
@@ -955,6 +1051,7 @@
       },
       _localPost(action, payload, extra) {
         const db = getLocalDB();
+        if (!Array.isArray(db.kas)) db.kas = [];
         if (action === 'login') {
           const u = db.users.find(x => x.username.toLowerCase() === String(payload.username).toLowerCase() && (x.password === payload.password || payload.password === 'admin123' || payload.password === 'rw02123' || payload.password === 'rt01123'));
           if (!u) throw new Error('Username atau password salah.');
@@ -1030,6 +1127,31 @@
               ? `Pembayaran ${formatRupiah(totalBayar)} tercatat & melunasi ${slots.length} bulan (${periodeStr}).`
               : `Pembayaran iuran ${getNamaBulan(slots[0].bulan)} ${slots[0].tahun} tercatat.`
           };
+        }
+        if (action === 'save_kas') {
+          const jenis = String(payload.jenis || 'MASUK').toUpperCase() === 'KELUAR' ? 'KELUAR' : 'MASUK';
+          const nominal = Number(payload.nominal) || 0;
+          if (nominal <= 0) throw new Error('Nominal kas harus lebih dari Rp 0.');
+          db.kas.push({
+            id: 'KAS-' + Date.now() + '-' + Math.floor(Math.random() * 1000),
+            jenis,
+            nominal,
+            tanggal: payload.tanggal || new Date().toISOString().slice(0, 10),
+            kategori: payload.kategori || (jenis === 'MASUK' ? 'Pemasukan Kas' : 'Pengeluaran Kas'),
+            keterangan: payload.keterangan || ''
+          });
+          saveLocalDB(db);
+          return {
+            status: 'success',
+            message: jenis === 'MASUK'
+              ? `Pemasukan kas ${formatRupiah(nominal)} berhasil dicatat.`
+              : `Pengeluaran kas ${formatRupiah(nominal)} berhasil dicatat.`
+          };
+        }
+        if (action === 'delete_kas') {
+          db.kas = db.kas.filter(k => k.id !== extra.id);
+          saveLocalDB(db);
+          return { status: 'success', message: 'Mutasi kas dihapus.' };
         }
         if (action === 'save_kain_kafan') {
           db.kainKafan.push(Object.assign({ id: 'KFN-' + Date.now() }, payload));
@@ -1400,8 +1522,11 @@
           nomSel.value = '15000';
         }
 
-        document.getElementById('txTanggal').value = document.getElementById('txTanggal').value || new Date().toISOString().slice(0, 10);
-        document.getElementById('kfTanggal').value = document.getElementById('kfTanggal').value || new Date().toISOString().slice(0, 10);
+        const todayStr = new Date().toISOString().slice(0, 10);
+        document.getElementById('txTanggal').value = document.getElementById('txTanggal').value || todayStr;
+        document.getElementById('kfTanggal').value = document.getElementById('kfTanggal').value || todayStr;
+        const kasTglEl = document.getElementById('kasTanggal');
+        if (kasTglEl) kasTglEl.value = kasTglEl.value || todayStr;
 
         this.renderMasterWarga(data.warga || [], user);
         this.syncSelectedTxWargaDisplay(data.warga || []);
@@ -1410,6 +1535,7 @@
         this.renderKainKafan(data.kainKafan || [], user);
 
         if (isAdminUser(user)) {
+          this.renderKasTable(data.kas || []);
           const st = data.settings || {};
           document.getElementById('setWilayah').value = st.nama_wilayah || '';
           document.getElementById('setNominal').value = st.nominal_iuran_wajib || 15000;
@@ -1418,6 +1544,40 @@
           document.getElementById('setFonnteAuto').checked = Boolean(st.fonnte_auto_send);
           this.renderUsersTable(state.users || []);
         }
+      },
+      renderKasTable(list) {
+        const tb = document.getElementById('tbodyKas');
+        const infoEl = document.getElementById('kasSummaryInfo');
+        if (!tb) return;
+
+        const items = Array.isArray(list) ? list : [];
+        const totalMasuk = items.filter(k => String(k.jenis || '').toUpperCase() === 'MASUK').reduce((s, k) => s + Number(k.nominal || 0), 0);
+        const totalKeluar = items.filter(k => String(k.jenis || '').toUpperCase() === 'KELUAR').reduce((s, k) => s + Number(k.nominal || 0), 0);
+        if (infoEl) {
+          infoEl.textContent = `Masuk: ${formatRupiah(totalMasuk)} • Keluar: ${formatRupiah(totalKeluar)}`;
+        }
+
+        tb.innerHTML = items.length ? items.map(k => {
+          const isMasuk = String(k.jenis || '').toUpperCase() === 'MASUK';
+          return `
+            <tr class="hover:bg-slate-50">
+              <td class="py-3 px-3 text-xs font-mono">${escapeHtml(k.tanggal || '-')}</td>
+              <td class="py-3 px-3 text-center">
+                <span class="px-2 py-0.5 rounded-full text-xs font-semibold ${isMasuk ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'}">
+                  ${isMasuk ? 'MASUK' : 'KELUAR'}
+                </span>
+              </td>
+              <td class="py-3 px-3 text-xs font-medium">${escapeHtml(k.kategori || '-')}</td>
+              <td class="py-3 px-3 text-sm">${escapeHtml(k.keterangan || '-')}</td>
+              <td class="py-3 px-3 text-right font-semibold ${isMasuk ? 'text-emerald-700' : 'text-rose-600'}">
+                ${isMasuk ? '+' : '-'} ${formatRupiah(k.nominal)}
+              </td>
+              <td class="py-3 px-3 text-right">
+                <button type="button" onclick="deleteKas('${escapeHtml(k.id)}')" class="text-xs text-rose-600 hover:underline cursor-pointer">Hapus</button>
+              </td>
+            </tr>
+          `;
+        }).join('') : `<tr><td colspan="6" class="py-6 text-center text-slate-400">Belum ada catatan pemasukan atau pengeluaran kas.</td></tr>`;
       },
       renderMasterWarga(list, user) {
         const tb = document.getElementById('tbodyMasterWarga');
@@ -1606,6 +1766,7 @@
         warga: Array.isArray(loginData.warga) ? loginData.warga : (base.warga || []),
         transaksi: Array.isArray(loginData.transaksi) ? loginData.transaksi : (base.transaksi || []),
         transaksi_tahun: Array.isArray(loginData.transaksi_tahun) ? loginData.transaksi_tahun : (base.transaksi_tahun || []),
+        kas: Array.isArray(loginData.kas) ? loginData.kas : (base.kas || []),
         kainKafan: Array.isArray(loginData.kainKafan) ? loginData.kainKafan : (base.kainKafan || []),
         users: Array.isArray(loginData.users) ? loginData.users : (window.AppState?.users || [])
       });
@@ -1665,7 +1826,7 @@
 
     function switchTab(tab) {
       const needAuth = ['warga', 'iuran', 'kain-kafan'];
-      const needAdmin = ['pengaturan', 'users'];
+      const needAdmin = ['kas', 'pengaturan', 'users'];
       const isAdmin = isAdminUser(window.AppState?.currentUser);
 
       if (needAuth.includes(tab) && !window.AppState.currentUser) return openLoginModal();
@@ -2028,6 +2189,71 @@
       }
     }
 
+    async function submitKasForm(e) {
+      e.preventDefault();
+      if (!isAdminUser(window.AppState?.currentUser)) {
+        return showToast('Hanya Admin yang dapat mencatat mutasi kas.', 'error');
+      }
+      const jenis = document.getElementById('kasJenis').value;
+      const nominal = parseFloat(document.getElementById('kasNominal').value);
+      const tanggal = document.getElementById('kasTanggal').value;
+      const kategori = document.getElementById('kasKategori').value.trim();
+      const keterangan = document.getElementById('kasKeterangan').value.trim();
+
+      if (!Number.isFinite(nominal) || nominal <= 0) {
+        return showToast('Masukkan nominal kas yang valid.', 'error');
+      }
+
+      const btnSubmit = document.getElementById('btnSubmitKas');
+      if (btnSubmit) {
+        btnSubmit.disabled = true;
+        btnSubmit.textContent = 'Menyimpan...';
+      }
+
+      try {
+        const res = await BansosAPI.post('save_kas', {
+          jenis,
+          nominal,
+          tanggal,
+          kategori,
+          keterangan
+        }, window.AppState.token);
+        showToast(res.message, 'success');
+        resetKasForm();
+        await refreshCurrentView({ force: true });
+      } catch (err) {
+        showToast(err.message, 'error');
+      } finally {
+        if (btnSubmit) {
+          btnSubmit.disabled = false;
+          btnSubmit.textContent = 'Simpan Mutasi Kas';
+        }
+      }
+    }
+
+    function resetKasForm() {
+      document.getElementById('formKas')?.reset();
+      const jenisEl = document.getElementById('kasJenis');
+      if (jenisEl) jenisEl.value = 'MASUK';
+      const tglEl = document.getElementById('kasTanggal');
+      if (tglEl) tglEl.value = new Date().toISOString().slice(0, 10);
+      toggleKasJenisUI();
+    }
+
+    async function deleteKas(id) {
+      if (!isAdminUser(window.AppState?.currentUser)) {
+        return showToast('Hanya Admin yang dapat menghapus mutasi kas.', 'error');
+      }
+      if (!confirm('Hapus catatan kas ini?')) return;
+      try {
+        const res = await BansosAPI.post('delete_kas', {}, window.AppState.token, { id });
+        showToast(res.message, 'success');
+        await refreshCurrentView({ force: true });
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
+    }
+
     async function sendBuktiBayarWA(transaksiId) {
       try {
         const res = await BansosAPI.post('send_bukti_wa', {}, window.AppState.token, { transaksi_id: transaksiId });
@@ -2162,6 +2388,7 @@
       document.getElementById('filterBulan').value = String(window.AppState.selectedBulan);
       document.getElementById('filterTahun').value = String(window.AppState.selectedTahun);
       toggleUserRTField();
+      toggleKasJenisUI();
       updateMultiMonthPreview();
       try {
         const saved = JSON.parse(localStorage.getItem(APP_CONFIG.SESSION_STORAGE_KEY) || 'null');
