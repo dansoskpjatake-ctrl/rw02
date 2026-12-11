@@ -539,7 +539,18 @@
               <div><label class="block text-xs font-medium text-slate-600 mb-1">Nominal Iuran Wajib / Bulan (Rp)</label><input id="setNominal" type="number" min="1000" step="500" required class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" /></div>
               <div><label class="block text-xs font-medium text-slate-600 mb-1">Tahun Buku Aktif</label><input id="setTahun" type="number" min="2024" max="2035" required class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" /></div>
             </div>
-            <div><label class="block text-xs font-medium text-slate-600 mb-1">Token API Fonnte</label><input id="setFonnteToken" type="password" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" /></div>
+            <div>
+              <label class="block text-xs font-medium text-slate-600 mb-1">Token API Fonnte</label>
+              <div class="relative">
+                <input id="setFonnteToken" type="password" autocomplete="off" class="w-full pr-10 px-3 py-2 rounded-lg border border-slate-300 text-sm font-mono" placeholder="Masukkan token API Fonnte" />
+                <button type="button" onclick="togglePasswordVisibility('setFonnteToken', 'eyeFonnteToken')" class="absolute inset-y-0 right-0 px-2.5 flex items-center text-slate-500 hover:text-slate-700 cursor-pointer" title="Lihat / Sembunyikan Token Fonnte" aria-label="Lihat atau sembunyikan Token Fonnte">
+                  <svg id="eyeFonnteToken" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/>
+                  </svg>
+                </button>
+              </div>
+            </div>
             <label class="inline-flex items-center gap-2 text-sm text-slate-700 cursor-pointer"><input id="setFonnteAuto" type="checkbox" class="rounded border-slate-300 text-emerald-600" /><span>Kirim bukti pembayaran WhatsApp otomatis saat transaksi disimpan</span></label>
             <div><button type="submit" class="px-5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-medium cursor-pointer">Simpan Pengaturan</button></div>
           </form>
@@ -1594,10 +1605,18 @@
         if (isAdminUser(user)) {
           this.renderKasTable(data.kas || []);
           const st = data.settings || {};
+          const tokenInput = document.getElementById('setFonnteToken');
+          const serverToken = st.fonnte_token ?? st.token_fonnte ?? st.fonnteToken ?? '';
           document.getElementById('setWilayah').value = st.nama_wilayah || '';
           document.getElementById('setNominal').value = st.nominal_iuran_wajib || 15000;
           document.getElementById('setTahun').value = st.tahun_aktif || 2026;
-          document.getElementById('setFonnteToken').value = st.fonnte_token || '';
+          if (tokenInput) {
+            if (serverToken) {
+              tokenInput.value = serverToken;
+            } else if (!tokenInput.value.trim()) {
+              tokenInput.value = '';
+            }
+          }
           document.getElementById('setFonnteAuto').checked = Boolean(st.fonnte_auto_send);
           this.renderUsersTable(state.users || []);
         }
@@ -2375,13 +2394,21 @@
     async function submitSettingsForm(e) {
       e.preventDefault();
       try {
+        const fonnteVal = document.getElementById('setFonnteToken').value.trim();
         const res = await BansosAPI.post('save_settings', {
           nama_wilayah: document.getElementById('setWilayah').value.trim(),
           nominal_iuran_wajib: parseFloat(document.getElementById('setNominal').value),
           tahun_aktif: parseInt(document.getElementById('setTahun').value, 10),
-          fonnte_token: document.getElementById('setFonnteToken').value.trim(),
+          fonnte_token: fonnteVal,
+          token_fonnte: fonnteVal,
           fonnte_auto_send: document.getElementById('setFonnteAuto').checked
         }, window.AppState.token);
+        if (window.AppState?.dashboardData) {
+          window.AppState.dashboardData.settings = Object.assign({}, window.AppState.dashboardData.settings || {}, {
+            fonnte_token: fonnteVal,
+            token_fonnte: fonnteVal
+          });
+        }
         showToast(res.message, 'success');
         await refreshCurrentView({ force: true });
       } catch (err) { showToast(err.message, 'error'); }
