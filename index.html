@@ -300,8 +300,30 @@
           </div>
         </div>
 
-        <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-2xs">
-          <h3 class="font-bold text-slate-900 mb-4">Form Input / Edit Data Warga</h3>
+        <!-- Pencarian Cepat untuk Edit Warga Tanpa Scroll Panjang -->
+        <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-2xs space-y-3">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div>
+              <h3 class="font-bold text-slate-900">Cari Warga untuk Langsung Diedit</h3>
+              <p class="text-xs text-slate-500">Ketik nama, RT, blok, atau no. WA lalu klik hasil pencarian — form edit di bawah akan otomatis terisi & layar bergeser ke form</p>
+            </div>
+            <button id="btnClearMasterSearch" type="button" onclick="clearMasterWargaSearch()" class="hidden px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold cursor-pointer self-start sm:self-auto">
+              Bersihkan Pencarian
+            </button>
+          </div>
+          <div class="relative">
+            <input id="masterWargaSearch" oninput="renderMasterWargaFiltered()" onfocus="onMasterWargaSearchFocus()" type="text" autocomplete="off" placeholder="Cari nama warga, blok, RT, atau no. WA..." class="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 text-sm bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+            <div id="masterWargaSearchDropdown" class="hidden absolute left-0 right-0 mt-1 max-h-60 overflow-y-auto bg-white border border-slate-200 rounded-xl shadow-lg z-30 divide-y divide-slate-100"></div>
+          </div>
+        </div>
+
+        <div id="formWargaCard" class="bg-white rounded-xl border border-slate-200 p-5 shadow-2xs space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h3 id="formWargaTitle" class="font-bold text-slate-900">Form Input / Edit Data Warga</h3>
+            <span id="formWargaModeBadge" class="hidden px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-100 text-amber-800 border border-amber-200">
+              Mode Edit Warga
+            </span>
+          </div>
           <form id="formWarga" onsubmit="submitWargaForm(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             <input type="hidden" id="wargaId" />
             <div><label class="block text-xs font-medium text-slate-600 mb-1">Nama Lengkap *</label><input id="wargaNama" type="text" required class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" /></div>
@@ -330,10 +352,24 @@
           </form>
         </div>
 
-        <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-2xs">
-          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
-            <h3 class="font-bold text-slate-900">Daftar Master Warga</h3>
-            <span id="wargaCountInfo" class="text-xs font-medium text-slate-500">0 warga</span>
+        <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-2xs space-y-4">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h3 class="font-bold text-slate-900">Daftar Master Warga</h3>
+              <span id="wargaCountInfo" class="text-xs font-medium text-slate-500">0 warga</span>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <select id="masterWargaFilterRT" onchange="renderMasterWargaFiltered()" class="px-3 py-2 rounded-lg border border-slate-300 text-sm bg-white">
+                <option value="ALL">Semua RT</option>
+                <option value="RT 01">RT 01</option>
+                <option value="RT 02">RT 02</option>
+                <option value="RT 03">RT 03</option>
+                <option value="RT 04">RT 04</option>
+                <option value="RT 05">RT 05</option>
+                <option value="RT 06">RT 06</option>
+                <option value="RT 07">RT 07</option>
+              </select>
+            </div>
           </div>
           <div class="overflow-x-auto">
             <table class="w-full text-sm text-left border-collapse">
@@ -810,12 +846,82 @@
       drop.classList.remove('hidden');
     }
 
+    function getAccessibleMasterWargaList() {
+      const list = window.AppState?.dashboardData?.warga || [];
+      const user = window.AppState?.currentUser;
+      const canEditAll = hasAllRTAccess(user);
+      return list.filter(w => canEditAll || isWargaInUserRT(w, user));
+    }
+
+    function onMasterWargaSearchFocus() {
+      renderMasterWargaSearchDropdown();
+      renderMasterWargaFiltered();
+    }
+
+    function renderMasterWargaSearchDropdown() {
+      const input = document.getElementById('masterWargaSearch');
+      const drop = document.getElementById('masterWargaSearchDropdown');
+      if (!input || !drop) return;
+
+      const q = input.value.trim().toLowerCase();
+      const list = getAccessibleMasterWargaList();
+      if (!q) {
+        drop.classList.add('hidden');
+        return;
+      }
+
+      const matches = list.filter(w =>
+        `${w.nama_lengkap || ''} ${w.rt || ''} ${w.alamat_blok || ''} ${w.no_wa || ''}`.toLowerCase().includes(q)
+      ).slice(0, 12);
+
+      if (!matches.length) {
+        drop.innerHTML = `<div class="p-3 text-xs text-slate-400">Warga tidak ditemukan.</div>`;
+      } else {
+        drop.innerHTML = matches.map(w => `
+          <button type="button" onclick="pickWargaToEdit('${escapeHtml(w.id)}')" class="w-full text-left px-4 py-2.5 hover:bg-emerald-50 flex items-center justify-between gap-3 cursor-pointer">
+            <div class="min-w-0">
+              <div class="text-sm font-semibold text-slate-900 truncate">${escapeHtml(w.nama_lengkap)}</div>
+              <div class="text-xs text-slate-500 truncate">${escapeHtml(w.rt)} • ${escapeHtml(w.alamat_blok || '-')} • WA: ${escapeHtml(w.no_wa || '-')}</div>
+            </div>
+            <span class="px-2.5 py-1 rounded-md bg-emerald-100 text-emerald-800 text-xs font-semibold shrink-0">Edit</span>
+          </button>
+        `).join('');
+      }
+      drop.classList.remove('hidden');
+    }
+
+    function pickWargaToEdit(id) {
+      document.getElementById('masterWargaSearchDropdown')?.classList.add('hidden');
+      editWarga(id, { scrollToForm: true });
+    }
+
+    function clearMasterWargaSearch() {
+      const input = document.getElementById('masterWargaSearch');
+      const rtSel = document.getElementById('masterWargaFilterRT');
+      if (input) input.value = '';
+      if (rtSel) rtSel.value = 'ALL';
+      document.getElementById('masterWargaSearchDropdown')?.classList.add('hidden');
+      renderMasterWargaFiltered();
+    }
+
+    function renderMasterWargaFiltered() {
+      renderMasterWargaSearchDropdown();
+      const user = window.AppState?.currentUser;
+      const list = window.AppState?.dashboardData?.warga || [];
+      if (user && AdminView) {
+        AdminView.renderMasterWarga(list, user);
+      }
+    }
+
     document.addEventListener('click', (e) => {
       if (!e.target.closest('#dashboardQuickSearch') && !e.target.closest('#quickSearchDropdown')) {
         document.getElementById('quickSearchDropdown')?.classList.add('hidden');
       }
       if (!e.target.closest('#txWargaSearch') && !e.target.closest('#txWargaDropdown')) {
         document.getElementById('txWargaDropdown')?.classList.add('hidden');
+      }
+      if (!e.target.closest('#masterWargaSearch') && !e.target.closest('#masterWargaSearchDropdown')) {
+        document.getElementById('masterWargaSearchDropdown')?.classList.add('hidden');
       }
     });
 
@@ -1600,26 +1706,44 @@
       renderMasterWarga(list, user) {
         const tb = document.getElementById('tbodyMasterWarga');
         const countEl = document.getElementById('wargaCountInfo');
+        const q = (document.getElementById('masterWargaSearch')?.value || '').trim().toLowerCase();
+        const rtFilter = document.getElementById('masterWargaFilterRT')?.value || 'ALL';
+        const btnClear = document.getElementById('btnClearMasterSearch');
+
         const canEditAll = hasAllRTAccess(user);
-        const vis = list.filter(w => canEditAll || isWargaInUserRT(w, user));
-        if (countEl) {
-          countEl.textContent = canEditAll
-            ? `${vis.length} warga (Seluruh RW 02)`
-            : `${vis.length} warga (${normalizeRT(user.wilayah_rt)})`;
+        const byRole = list.filter(w => canEditAll || isWargaInUserRT(w, user));
+        const vis = byRole.filter(w => {
+          if (rtFilter !== 'ALL' && normalizeRT(w.rt) !== normalizeRT(rtFilter)) return false;
+          if (q && !`${w.nama_lengkap || ''} ${w.rt || ''} ${w.alamat_blok || ''} ${w.no_wa || ''}`.toLowerCase().includes(q)) return false;
+          return true;
+        });
+
+        if (btnClear) {
+          btnClear.classList.toggle('hidden', !q && rtFilter === 'ALL');
         }
+
+        if (countEl) {
+          const scopeLabel = canEditAll ? 'Seluruh RW 02' : normalizeRT(user.wilayah_rt);
+          countEl.textContent = (q || rtFilter !== 'ALL')
+            ? `Menampilkan ${vis.length} dari ${byRole.length} warga (${scopeLabel})`
+            : `${byRole.length} warga (${scopeLabel})`;
+        }
+
         tb.innerHTML = vis.length ? vis.map(w => `
           <tr class="hover:bg-slate-50">
-            <td class="py-3 px-3 font-semibold">${escapeHtml(w.nama_lengkap)}</td>
+            <td class="py-3 px-3 font-semibold">
+              <button type="button" onclick="editWarga('${escapeHtml(w.id)}', { scrollToForm: true })" class="text-emerald-700 hover:underline text-left cursor-pointer">${escapeHtml(w.nama_lengkap)}</button>
+            </td>
             <td class="py-3 px-3">${escapeHtml(w.rt)} • ${escapeHtml(w.alamat_blok || '-')}</td>
             <td class="py-3 px-3 text-xs font-mono">${escapeHtml(w.no_wa || '-')}</td>
             <td class="py-3 px-3 text-center text-xs">${escapeHtml(w.status_warga)}</td>
             <td class="py-3 px-3 text-center text-xs">${w.wajib_iuran ? 'Wajib' : 'Bebas'}</td>
             <td class="py-3 px-3 text-right space-x-2">
-              <button type="button" onclick="editWarga('${escapeHtml(w.id)}')" class="text-xs text-emerald-700 hover:underline cursor-pointer">Edit</button>
+              <button type="button" onclick="editWarga('${escapeHtml(w.id)}', { scrollToForm: true })" class="text-xs font-semibold text-emerald-700 hover:underline cursor-pointer">Edit</button>
               ${isAdminUser(user) ? `<button type="button" onclick="deleteWarga('${escapeHtml(w.id)}')" class="text-xs text-rose-600 hover:underline cursor-pointer">Hapus</button>` : ''}
             </td>
           </tr>
-        `).join('') : `<tr><td colspan="6" class="py-6 text-center text-slate-400">Belum ada data warga.</td></tr>`;
+        `).join('') : `<tr><td colspan="6" class="py-6 text-center text-slate-400">${q || rtFilter !== 'ALL' ? 'Tidak ada warga yang cocok dengan pencarian/filter.' : 'Belum ada data warga.'}</td></tr>`;
       },
       syncSelectedTxWargaDisplay(allWarga) {
         const idEl = document.getElementById('txWargaId');
@@ -1968,8 +2092,8 @@
       } catch (err) { showToast(err.message, 'error'); }
     }
 
-    function editWarga(id) {
-      const w = (window.AppState.dashboardData?.warga || []).find(x => x.id === id);
+    function editWarga(id, opts = {}) {
+      const w = (window.AppState.dashboardData?.warga || []).find(x => String(x.id) === String(id));
       if (!w) return;
       document.getElementById('wargaId').value = w.id;
       document.getElementById('wargaNama').value = w.nama_lengkap || '';
@@ -1980,6 +2104,19 @@
       document.getElementById('wargaKK').value = w.no_kk || '';
       document.getElementById('wargaStatus').value = w.status_warga || 'Aktif';
       document.getElementById('wargaWajibIuran').value = String(Boolean(w.wajib_iuran));
+
+      const titleEl = document.getElementById('formWargaTitle');
+      const badgeEl = document.getElementById('formWargaModeBadge');
+      if (titleEl) titleEl.textContent = `Edit Data Warga — ${w.nama_lengkap || ''}`;
+      if (badgeEl) badgeEl.classList.remove('hidden');
+
+      if (opts.scrollToForm) {
+        const card = document.getElementById('formWargaCard');
+        if (card) {
+          card.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          setTimeout(() => document.getElementById('wargaNama')?.focus(), 250);
+        }
+      }
     }
 
     function resetWargaForm() {
@@ -1987,6 +2124,11 @@
       document.getElementById('wargaId').value = '';
       document.getElementById('wargaRT').disabled = false;
       document.getElementById('wargaRT').value = 'RT 01';
+
+      const titleEl = document.getElementById('formWargaTitle');
+      const badgeEl = document.getElementById('formWargaModeBadge');
+      if (titleEl) titleEl.textContent = 'Form Input / Edit Data Warga';
+      if (badgeEl) badgeEl.classList.add('hidden');
     }
 
     function downloadWargaExcelTemplate() {
